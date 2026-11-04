@@ -200,8 +200,21 @@ def _draws(row, deck):
     non-rolling card is 'the draw'; its luck counts the rolling cards it carried, against the deck's expected draw.
     A row of only rolling cards (no settling card recorded) is no draw."""
     out, rolled, pts = [], [], 0
-    for card in row.get("Modifier") or []:
+    cards = row.get("Modifier") or []
+    # the mods' export (format 3, later builds) adds Value: what each card counted for ("+0", "*2"), parallel to
+    # Modifier; a 2e element card is drawn as icons only ("+0 Fire or Air"), so its text has no number to read
+    values = row.get("Value") if isinstance(row.get("Value"), list) and len(row.get("Value")) == len(cards) else None
+    for i, card in enumerate(cards):
         label, p, kind = _value(card)
+        if values and values[i]:
+            vl, vp, vk = _value(values[i])
+            if kind == "rolling":
+                if vk == "num":          # a rolling card stays rolling (effect label kept unless it has a number)
+                    p = vp
+                    if vp:
+                        label = vl
+            else:
+                label, p, kind = vl, vp, vk
         if kind == "rolling":
             rolled.append(label)
             pts += p

@@ -536,6 +536,7 @@ namespace FrosthavenMods
                 if (x < 1) x = 1;
                 int before = her.Health;
                 her.Health = Math.Max(1, her.Health - x);
+                StatsExtra.HealthSet(her, before, __instance, "LifeBond");   // "reduce your current hit point value": not damage, no game event
                 her.SetTempVar("GHLifeBondX", new TValue(x));
                 her.SetTempVar("GHLifeBondUsed", new TValue(true));
                 Log("LifeBond", 0, $"Life Bond: X = {x}: hit points {before} -> {her.Health} (not damage), the Bear heals {x}");
