@@ -36,7 +36,9 @@ namespace FrosthavenMods
     ///  - Push paths (Nightfall top, Voice of the Night bottom): a Nightshroud's push marks the pushed figure's temp vars
     ///    GH2EPushTear (true if it entered a hex with one of her Tears) and GH2EPushTearTiles (the first such hex) for
     ///    the card's riders.
-    ///  - Black Knives top (card 32908): "+1 Attack to the second attack if the first attack kills an enemy".
+    ///  - Black Knives top (card 32908): "+1 Attack to the second attack if the first attack kills an enemy": added to the
+    ///    second target's attack value right before its modifier is drawn (the first target is resolved by then: see the
+    ///    engine flow note at BlackKnivesBeforeDraw).
     ///  - Swallowed by Night bottom (card 32927): "When this card is moved from your active area to your lost pile, you
     ///    become exhausted".
     /// Logs "GHRule {Tears|TearHex|TearRemoved|PrepareForTheKill|PushPathTear|BlackKnives|SwallowedByNight} card {id} ...".
@@ -579,21 +581,96 @@ namespace FrosthavenMods
 
         // ------------------------------------------------------------------ Black Knives
 
-        [HarmonyPatch(typeof(CAbilityAttack), "AttackActor")]
+        // Engine flow (ScenarioRuleLibrary, decompiled): a card's main attack is multi-pass (AbilityData: MultiPassAttack =
+        // !isSubAbility && !isMergedAbility). CAbilityAttack.StartAttackingActors takes ONE target per pass
+        // (m_MultiPassActors[0], in the order the player picked them) and calls DrawModifiers, which draws that target's
+        // modifiers (TargetSummary.DrawAttackModifiers -> GameState.DrawAndApplyAttackModifierCards, reading the summary's
+        // m_PreModifierAttackStrength) and caches the result in m_ActorsToTargetModifiedStrength. State ActorBeenAttacked
+        // then runs AttackActor for it: ActorsTargeted.Add(target), GameState.ActorBeenDamaged, then
+        // GameState.ActorHealthCheck -> KillActor, so the target is dead (IsDead) before AttackActor returns. FinaliseAttack
+        // drops that target's summary and, while m_MultiPassActors has a living actor left, goes back to DrawingModifiers
+        // for the next one. So when the second pass's DrawModifiers starts, the first target is fully resolved (dead or
+        // not) and ActorsTargeted holds exactly it: the +1 goes into the second target's pre-modifier strength right
+        // before its modifier is drawn, as the rulebook orders it, and the engine's own math (shield, pierce, x2, null,
+        // Brittle, Ward) and the shown attack value include it. Deterministic game state only (co-op safe).
+        // A single-pass attack (not this card, unless an override changes it) draws every target's modifier first: there
+        // the +1 is added at AttackActor, recomputing that target's final value with the summary's own expression.
+
+        private static readonly AccessTools.FieldRef<CAbilityAttack, List<CActor>> AttackedActorsRef =
+            AccessTools.FieldRefAccess<CAbilityAttack, List<CActor>>("m_AttackedActors");
+        private static readonly AccessTools.FieldRef<CAbilityAttack, List<int>> DrawnStrengthsRef =
+            AccessTools.FieldRefAccess<CAbilityAttack, List<int>>("m_ActorsToTargetModifiedStrength");
+        private static readonly AccessTools.FieldRef<CAttackSummary.TargetSummary, int> PreModifierStrengthRef =
+            AccessTools.FieldRefAccess<CAttackSummary.TargetSummary, int>("m_PreModifierAttackStrength");
+        // second-target summaries already decided (an interrupt copy shares the summary: never twice)
+        private static readonly System.Runtime.CompilerServices.ConditionalWeakTable<CAttackSummary.TargetSummary, object> BlackKnivesDecided =
+            new System.Runtime.CompilerServices.ConditionalWeakTable<CAttackSummary.TargetSummary, object>();
+
+        /// <summary>The second attack of Black Knives top: the first target resolved, exactly one actor in ActorsTargeted,
+        /// and the actor about to be attacked is another one. Null otherwise.</summary>
+        private static CActor BlackKnivesFirst(CAbilityAttack ability, CActor second)
+        {
+            if (ability == null || second == null || GHNightshroud.CardId(ability) != GHNightshroud.BlackKnivesCard) return null;
+            if (!GHNightshroud.Is(ability.TargetingActor) || ability.ActorsTargeted == null || ability.ActorsTargeted.Count != 1) return null;
+            CActor first = ability.ActorsTargeted[0];
+            return first == null || first == second ? null : first;
+        }
+
+        [HarmonyPatch(typeof(CAbilityAttack), "DrawModifiers")]
         [HarmonyPrefix]
-        private static void BlackKnives(CAbilityAttack ability, CAttackSummary.TargetSummary attackingTargetSummary, ref int modifiedStrength)
+        private static void BlackKnivesBeforeDraw(CAbilityAttack __instance)
         {
             try
             {
-                if (ability == null || attackingTargetSummary == null || GHNightshroud.CardId(ability) != GHNightshroud.BlackKnivesCard) return;
-                if (!GHNightshroud.Is(ability.TargetingActor) || ability.ActorsTargeted == null || ability.ActorsTargeted.Count != 1) return;
-                CActor first = ability.ActorsTargeted[0];
-                if (first == null || !first.IsDead || first == attackingTargetSummary.ActorToAttack) return;
+                if (__instance == null || !__instance.MultiPassAttack || GHNightshroud.CardId(__instance) != GHNightshroud.BlackKnivesCard) return;
+                List<CActor> attacked = AttackedActorsRef(__instance);
+                List<int> drawn = DrawnStrengthsRef(__instance);
+                if (attacked == null || attacked.Count == 0 || __instance.AttackSummary == null) return;
+                for (int i = 0; i < attacked.Count; i++)
+                {
+                    if (drawn != null && drawn.Count > i) continue;   // DrawModifiers skips it too (already drawn)
+                    CActor second = attacked[i];
+                    CActor first = BlackKnivesFirst(__instance, second);
+                    if (first == null) return;
+                    CAttackSummary.TargetSummary summary = __instance.AttackSummary.FindTarget(second);
+                    if (summary == null || summary.State == CAttackSummary.TargetSummary.SummaryState.FinishedDrawingModifiers) continue;
+                    if (BlackKnivesDecided.TryGetValue(summary, out _)) return;
+                    BlackKnivesDecided.Add(summary, null);
+                    if (!first.IsDead)
+                    {
+                        Log("BlackKnives", GHNightshroud.BlackKnivesCard, $"first target survived: no bonus ({first.GetPrefabName()} alive, second {second.GetPrefabName()})");
+                        return;
+                    }
+                    PreModifierStrengthRef(summary) += 1;
+                    Log("BlackKnives", GHNightshroud.BlackKnivesCard, $"the first attack killed {first.GetPrefabName()}: +1 Attack on the second ({second.GetPrefabName()}, attack {PreModifierStrengthRef(summary)} before its modifier)");
+                    return;
+                }
+            }
+            catch (Exception e) { Report("Black Knives", e); }
+        }
+
+        [HarmonyPatch(typeof(CAbilityAttack), "AttackActor")]
+        [HarmonyPrefix]
+        private static void BlackKnivesSinglePass(CAbilityAttack ability, CAttackSummary.TargetSummary attackingTargetSummary, ref int modifiedStrength)
+        {
+            try
+            {
+                if (ability == null || ability.MultiPassAttack || attackingTargetSummary == null) return;
+                CActor second = attackingTargetSummary.ActorToAttack;
+                CActor first = BlackKnivesFirst(ability, second);
+                if (first == null || BlackKnivesDecided.TryGetValue(attackingTargetSummary, out _)) return;
+                BlackKnivesDecided.Add(attackingTargetSummary, null);
+                if (!first.IsDead)
+                {
+                    Log("BlackKnives", GHNightshroud.BlackKnivesCard, $"first target survived: no bonus ({first.GetPrefabName()} alive, second {second.GetPrefabName()}, single-pass)");
+                    return;
+                }
                 int s = attackingTargetSummary.AttackAbilityWithOverrides?.ModifiedStrength() ?? ability.ModifiedStrength();
-                int delta = attackingTargetSummary.CalcExpressionString(s + 1, 0, false, false) - attackingTargetSummary.CalcExpressionString(s, 0, false, false);
+                int shield = attackingTargetSummary.ShieldMinusPierce;
+                int delta = attackingTargetSummary.CalcExpressionString(s + 1, shield, true, true) - attackingTargetSummary.CalcExpressionString(s, shield, true, true);
                 if (delta < 0) delta = 0;
                 modifiedStrength += delta;
-                Log("BlackKnives", GHNightshroud.BlackKnivesCard, $"the first attack killed {first.GetPrefabName()}: +1 Attack on the second ({delta} after the modifier)");
+                Log("BlackKnives", GHNightshroud.BlackKnivesCard, $"the first attack killed {first.GetPrefabName()}: +1 Attack on the second ({second.GetPrefabName()}, single-pass: +{delta} damage after its modifier)");
             }
             catch (Exception e) { Report("Black Knives", e); }
         }
