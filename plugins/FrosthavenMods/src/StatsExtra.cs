@@ -25,7 +25,8 @@ namespace FrosthavenMods
     ///     class whose turn it is; a controlled monster acting in its own turn is neither, so the hit went to no hero.
     ///     Such a hit is added to the controlling hero's DamageDealt / Kills (the game's own row types, as for a hero's
     ///     hit), marked AddedByMod = "ControlledActor" and ControlledBy = the hero's class. The rows stay in _monsters
-    ///     too, as the game files them (like the summons' RolledIntoSummoner rows).
+    ///     too, as the game files them (like the summons' RolledIntoSummoner rows). A controlled hero summon is left
+    ///     out: the game already rolls its hits into its summoner's lists (PerformedBySummons).
     ///   - Hit points set by a pack rule whose printed text sets or reduces them without damage or a heal (Berserker2
     ///     Glass Hammer / From the Brink, the Wildfury's Life Bond perk): no game event exists, so each change becomes a
     ///     "Healed" row (the game's own health-changed record, OldHealth -> NewHealth), marked AddedByMod = "SetHitPoints".
@@ -255,8 +256,12 @@ namespace FrosthavenMods
             // the game already credits a hero: the dealer's own class, or the class whose turn it is (GetPlayer)
             if (ev.SecondaryActorClassID != null && stats.m_PlayerStats.ContainsKey(ev.SecondaryActorClassID)) return;
             if (ev.CurrentPhaseActorName != null && stats.m_PlayerStats.ContainsKey(ev.CurrentPhaseActorName)) return;
+            // a hero summon's hit: the game rolls it into its summoner's lists (PerformedBySummons, through
+            // SecondaryActorSummonerID), even when a hero commands it (Doomstalker2 Feral Aid on its own boar)
+            if (ev.SecondaryActorType == CActor.EType.HeroSummon) return;
+            if (!string.IsNullOrEmpty(ev.SecondaryActorSummonerID) && stats.m_PlayerStats.ContainsKey(ev.SecondaryActorSummonerID)) return;
             CActor dealer = ScenarioManager.FindActor(ev.SecondaryActorGUID);
-            if (dealer == null || dealer is CPlayerActor) return;
+            if (dealer == null || dealer is CPlayerActor || dealer is CHeroSummonActor) return;
             CActor controller = dealer.MindControlAbility?.TargetingActor;
             if (controller is CHeroSummonActor hs) controller = hs.Summoner;
             if (!(controller is CPlayerActor hero) || hero.Class?.ID == null || !stats.m_PlayerStats.ContainsKey(hero.Class.ID)) return;
