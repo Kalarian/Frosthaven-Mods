@@ -145,6 +145,12 @@ namespace FrosthavenMods
                 if (!(Traverse.Create(__instance).Field("_graphicElements").GetValue() is System.Collections.IList list)) return;
                 foreach (object o in list)
                 {
+                    // a "!" box (2nd edition) in the class colour: Gloomhaven's blue (Bruiser) filled it blue, green
+                    // (Silent Knife), gold, orange and white the same, while every other class draws it in the stand-in's
+                    // tan (the user's review 2026-11-04); the printed box is one neutral frame on every class
+                    if (Traverse.Create(o).Field("Item1").GetValue() is Graphic g && g != null && BoxPiece(g)
+                        && SecondEdition(g.GetComponentInParent<FullAbilityCard>()) && NeutralBox() is Color neutral)
+                        g.color = neutral;   // as SetVisualsFromConfig paints it for a class with the stand-in's colour
                     if (!(Traverse.Create(o).Field("Item1").GetValue() is Image img) || img == null || img.sprite == null) continue;
                     if (img.sprite.name != "AddedEffectRoundedBorder" && img.sprite.name != "ConditionalElement") continue;
                     if (!Styled(img.GetComponentInParent<FullAbilityCard>(), out _)) continue;
@@ -162,6 +168,37 @@ namespace FrosthavenMods
             if (card == null || !Pending.TryGetValue(card, out AbilityCardYMLData data) || data?.CharacterID == null) return false;
             CCharacterClass cls = GHClasses.ClassById(data.CharacterID);
             return cls != null && GHClasses.IsGloomhavenClass(cls.AbilityCardArt, out model);
+        }
+
+        /// <summary>A 2nd edition pack card (the box colour rule is for those only: the 1st edition pack has no "!" boxes).</summary>
+        private static bool SecondEdition(FullAbilityCard card)
+        {
+            if (!Styled(card, out _) || !Pending.TryGetValue(card, out AbilityCardYMLData data)) return false;
+            return GHClasses.EditionOf(GHClasses.ClassById(data.CharacterID)) == 2;
+        }
+
+        /// <summary>The frame, fill or "!" of a "!" box (MandatoryTriggerContainer.Background's pictures and its symbol), not
+        /// what the box holds.</summary>
+        private static bool BoxPiece(Graphic g)
+        {
+            MandatoryTriggerContainer mt = g.GetComponentInParent<MandatoryTriggerContainer>();
+            if (mt == null) return false;
+            if (mt.MandatorySymbol != null && g == (Graphic)mt.MandatorySymbol) return true;
+            return mt.Background != null && g.transform.IsChildOf(mt.Background.transform);
+        }
+
+        private static Color? _neutralBox;
+
+        /// <summary>The colour a class without a colour of its own paints its "!" boxes in: the stand-in's (the Drifter's
+        /// quest colour, which every ported class's config copies unless GHClasses.ClassColours names one).</summary>
+        private static Color? NeutralBox()
+        {
+            if (_neutralBox.HasValue) return _neutralBox;
+            CharacterConfigUI drifter = UIInfoTools.Instance?.GetCharacterConfigUI(GHClasses.StandInModel, false, null);
+            if (drifter?.questConfig == null) return null;
+            _neutralBox = drifter.questConfig.color;
+            Plugin.Log.LogInfo($"Gloomhaven card style: \"!\" boxes in the stand-in's colour #{ColorUtility.ToHtmlStringRGBA(_neutralBox.Value)}");
+            return _neutralBox;
         }
 
         private static void Load()
