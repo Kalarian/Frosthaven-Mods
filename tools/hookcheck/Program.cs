@@ -3,7 +3,8 @@
 // instructions, static reflection lookups are non-null, and the Traverse member names used at runtime exist.
 // When the plugin starts using Traverse with a new member name, add it to the list at the end.
 //
-//     dotnet run --project tools/hookcheck -c Release -- [plugin dll] [--game PATH] [-v]
+//     dotnet run --project tools/hookcheck -c Release -- [plugin dll] [--game PATH] [--src DIR] [--also OTHER.dll] [-v]
+// It also scans the plugin's source for members reflected by name (see the end) against the game's DLLs.
 //
 // The plugin dll defaults to plugins/FrosthavenMods/bin/Release/frosthaven.mods.dll (run from the repo root).
 // Exit code 0 = every check passed.
@@ -11,7 +12,8 @@ using System.Reflection;
 using System.Runtime.Loader;
 using HarmonyLib;
 
-var positional = args.Where((a, i) => !a.StartsWith("-") && (i == 0 || args[i - 1] != "--game")).ToList();
+string[] valued = { "--game", "--src", "--also" };
+var positional = args.Where((a, i) => !a.StartsWith("-") && (i == 0 || !valued.Contains(args[i - 1]))).ToList();
 int gameArg = Array.IndexOf(args, "--game");
 string Game = gameArg >= 0 && gameArg + 1 < args.Length ? args[gameArg + 1] : @"C:\Program Files (x86)\Steam\steamapps\common\Frosthaven";
 string pluginPath = Path.GetFullPath(positional.FirstOrDefault() ?? @"plugins\FrosthavenMods\bin\Release\frosthaven.mods.dll");
@@ -148,6 +150,84 @@ if (plugin.GetType("FrosthavenMods.Plugin") != null)   // the mods plugin's refl
     foreach (var f in new[] { "_bSpawner", "_cSpawner1", "_cSpawner2", "_eSpawner1", "_eSpawner2", "_damagedThisRound" })
         Member("DwarfTweaks FH014", T("ScenarioRuleLibrary.ScenarioScript_FH014"), f);
     Member("EventPreview Data", T("OutpostEventModule"), "Data", property: true);
+}
+
+// Reflection by member NAME anywhere in the plugin's source (2026-11-04, Steam build 26406455): a compile succeeds while
+// AccessTools.Field(typeof(X), "name"), FieldRefAccess<X, F>("name"), typeof(X).GetMethod("name"), "Type:Member" strings
+// and Traverse .Field/.Property/.Method("name") fail only at runtime. The source folder is the plugin project's (found
+// above bin\), or --src DIR. A name is accepted when the type (or a base type) declares a member of that name, of any
+// kind; Traverse names have no type in the source, so they pass when any loaded type declares the name.
+{
+    int srcArg = Array.IndexOf(args, "--src");
+    string src = srcArg >= 0 && srcArg + 1 < args.Length ? args[srcArg + 1] : null;
+    if (src == null)
+        for (var d = new DirectoryInfo(Path.GetDirectoryName(pluginPath)); d != null; d = d.Parent)
+            if (d.GetFiles("*.csproj").Length > 0) { src = d.FullName; break; }
+    if (src == null || !Directory.Exists(src)) Console.WriteLine("  (no source folder found: reflected names not checked; pass --src DIR)");
+    else
+    {
+        // --also DLL: another plugin the source reflects into by name (the dev tools look up the mods plugin's types)
+        for (int i = 0; i + 1 < args.Length; i++)
+            if (args[i] == "--also") { try { Assembly.LoadFrom(Path.GetFullPath(args[i + 1])); } catch (Exception e) { Bad($"--also {args[i + 1]}: {e.Message}"); } }
+        const BindingFlags Any =BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Static | BindingFlags.Instance;
+        var allTypes = AppDomain.CurrentDomain.GetAssemblies().SelectMany(a => { try { return a.GetTypes(); } catch (ReflectionTypeLoadException e) { return e.Types.Where(t => t != null); } catch { return Array.Empty<Type>(); } }).ToList();
+        Type FindType(string n)
+        {
+            n = n.Trim().Replace("global::", "");
+            var alias = new Dictionary<string, Type> { ["object"] = typeof(object), ["string"] = typeof(string), ["int"] = typeof(int), ["bool"] = typeof(bool), ["float"] = typeof(float) };
+            if (alias.TryGetValue(n, out var known)) return known;
+            string last = n.Split('.').Last();
+            var c = allTypes.Where(t => t.Name == last || (t.Name.StartsWith(last + "`"))).ToList();
+            return c.FirstOrDefault(t => (t.FullName ?? "").Replace('+', '.') == n)
+                ?? c.FirstOrDefault(t => (t.FullName ?? "").Replace('+', '.').EndsWith("." + n))
+                ?? c.FirstOrDefault();
+        }
+        bool Has(Type t, string name)
+        {
+            for (var x = t; x != null; x = x.BaseType)
+                if (x.GetMember(name, MemberTypes.All, Any | BindingFlags.DeclaredOnly).Length > 0) return true;
+            return t.IsInterface && t.GetInterfaces().Any(i => i.GetMember(name, Any).Length > 0);
+        }
+        var anyName = new Lazy<HashSet<string>>(() => new HashSet<string>(allTypes.SelectMany(t => { try { return t.GetMembers(Any | BindingFlags.DeclaredOnly).Select(m => m.Name); } catch { return Enumerable.Empty<string>(); } })));
+        var typed = new[]
+        {
+            new System.Text.RegularExpressions.Regex(@"AccessTools\.(?:Declared)?(?:Field|Method|Property|PropertyGetter|PropertySetter|Inner)\(\s*typeof\(\s*(?<t>[\w.]+)\s*\)\s*,\s*""(?<m>\w+)"""),
+            new System.Text.RegularExpressions.Regex(@"AccessTools\.(?:FieldRefAccess|StaticFieldRefAccess)<\s*(?<t>[\w.]+)\s*,[^(]*\(\s*""(?<m>\w+)"""),
+            new System.Text.RegularExpressions.Regex(@"typeof\(\s*(?<t>[\w.]+)\s*\)\s*\.Get(?:Field|Method|Property|NestedType|Event|Member)\(\s*""(?<m>\w+)"""),
+            new System.Text.RegularExpressions.Regex(@"AccessTools\.\w+\(\s*""(?<t>[\w.]+):(?<m>\w+)"""),
+            new System.Text.RegularExpressions.Regex(@"AccessTools\.TypeByName\(\s*""(?<t>[\w.+]+)""\s*\)()(?<m>)"),
+        };
+        var traverse = new System.Text.RegularExpressions.Regex(@"\.(?:Field|Property|Method)(?:<[^>]*>)?\(\s*""(?<m>\w+)""");
+        int checkedNames = 0;
+        foreach (var file in Directory.GetFiles(src, "*.cs", SearchOption.AllDirectories).Where(f => !f.Contains(@"\obj\") && !f.Contains(@"\bin\")))
+        {
+            var lines = File.ReadAllLines(file);
+            for (int i = 0; i < lines.Length; i++)
+            {
+                string line = lines[i], where = $"{Path.GetFileName(file)}:{i + 1}";
+                if (line.TrimStart().StartsWith("//")) continue;
+                bool any = false;
+                foreach (var rx in typed)
+                    foreach (System.Text.RegularExpressions.Match m in rx.Matches(line))
+                    {
+                        any = true; checkedNames++;
+                        var t = FindType(m.Groups["t"].Value);
+                        string mem = m.Groups["m"].Value;
+                        if (t == null) Bad($"reflected name {where}: type {m.Groups["t"].Value} not found");
+                        else if (mem.Length > 0 && !Has(t, mem)) Bad($"reflected name {where}: {t.Name}.{mem} not found");
+                        else Ok($"reflected name {where}: {t.Name}.{mem}");
+                    }
+                if (!any && line.Contains("Traverse"))
+                    foreach (System.Text.RegularExpressions.Match m in traverse.Matches(line))
+                    {
+                        checkedNames++;
+                        if (!anyName.Value.Contains(m.Groups["m"].Value)) Bad($"reflected name {where}: Traverse member '{m.Groups["m"].Value}' is declared by no loaded type");
+                        else Ok($"reflected name {where}: Traverse {m.Groups["m"].Value}");
+                    }
+            }
+        }
+        Console.WriteLine($"  reflected names in {src}: {checkedNames} checked");
+    }
 }
 
 Console.WriteLine($"{ok} ok, {bad} failed");

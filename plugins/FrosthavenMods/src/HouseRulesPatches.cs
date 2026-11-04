@@ -169,6 +169,8 @@ namespace FrosthavenMods
         {
             try
             {
+                // Steam build 26406455 (2026-11-04) reads them back itself (ApplyHeader sets Rules), so this now returns here;
+                // kept for older game builds
                 if (header.Rules == __instance.Rules) return;
                 AccessTools.PropertySetter(typeof(PartyAdventureData), nameof(PartyAdventureData.Rules)).Invoke(__instance, new object[] { header.Rules });
                 if ((header.Rules & ModRules.Mask) != 0)

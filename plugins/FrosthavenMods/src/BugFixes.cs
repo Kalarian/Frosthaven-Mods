@@ -160,13 +160,9 @@ namespace FrosthavenMods
 
         private static SharedLibrary.Random ShortRestRandom(ScenarioState state) => On || state == null ? LocalDice : state.ScenarioRNG;
 
-        // D10: "infuse any element" without a picker drew from each PC's own generator (SharedClient.GlobalRNG) inside
-        // the rules engine; monsters use the scenario dice for the same thing.
-        [HarmonyPatch(typeof(CAbilityInfuse), nameof(CAbilityInfuse.DoInfuse))]
-        [HarmonyTranspiler]
-        private static IEnumerable<CodeInstruction> InfuseAnyDice(IEnumerable<CodeInstruction> code) =>
-            Swap(code, AccessTools.PropertyGetter(typeof(SharedLibrary.Client.SharedClient), nameof(SharedLibrary.Client.SharedClient.GlobalRNG)),
-                AccessTools.Method(typeof(BugFixes), nameof(InfuseRandom)), "infuse-any dice");
+        // D10 ("infuse any element" without a picker drew from each PC's own generator, SharedClient.GlobalRNG): fixed by
+        // the game itself in Steam build 26406455 (2026-11-04, CAbilityInfuse.DoInfuse now draws from the scenario dice),
+        // so our transpiler is gone.
 
         // ---- batch 2: gameplay bugs (docs/GAME_BUGS.md)
 
@@ -272,9 +268,6 @@ namespace FrosthavenMods
                 }
             });
         }
-
-        private static SharedLibrary.Random InfuseRandom() =>
-            On && ScenarioManager.CurrentScenarioState?.ScenarioRNG != null ? ScenarioManager.CurrentScenarioState.ScenarioRNG : SharedLibrary.Client.SharedClient.GlobalRNG;
 
         // ---- batch 3 (docs/GAME_BUGS.md)
 
