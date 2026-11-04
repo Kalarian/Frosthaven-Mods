@@ -163,7 +163,9 @@ namespace FrosthavenMods
                 }
             string specialText = string.Join("\n", special);
             string plain = Regex.Replace(Regex.Replace(specialText, "<sprite[^>]*>", "XX"), "<[^>]+>", "");
-            bool iconsOnly = special.Count > 0 && special.Count <= 3 && !Regex.IsMatch(plain.Replace("XX", ""), "[A-Za-z]") && special.All(s => Regex.Replace(Regex.Replace(s, "<sprite[^>]*>", "XX"), "<[^>]+>", "").Trim().Length <= 6);
+            // at most two icon rows in the third cell, as Frosthaven's Angry Spirits (flying, shield 2): three ran into the
+            // badges (Lava Golem, the 4K capture)
+            bool iconsOnly = special.Count > 0 && special.Count <= 2 && !Regex.IsMatch(plain.Replace("XX", ""), "[A-Za-z]") && special.All(s => Regex.Replace(Regex.Replace(s, "<sprite[^>]*>", "XX"), "<[^>]+>", "").Trim().Length <= 6);
             bool shortText = !iconsOnly && special.Count > 0 && plain.Replace("\n", " ").Trim().Length <= 20;   // Endless Numbers' "+1 attack for each bone shield": 18
             float cellW = iconsOnly ? SummonCellIcon : shortText ? SummonCellText : 0f;
             // a special too long for the third cell: a text line under the row, the block's full width (Frosthaven's
