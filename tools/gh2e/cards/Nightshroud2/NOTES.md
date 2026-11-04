@@ -28,6 +28,19 @@ What differs:
 - **Limit**: the engine caps shadows at 5 (hard-coded in `CAbilityCreateShadow`, the player removes extras), the class
   mat at 2. A Deathwalker in the same party shares the pool. BUILT (GHTears.cs two-Tear limit, her own Tears only;
   proof: GHRule Tears "two-Tear limit" seen in game, e.g. cards 32907, 32919; rows Nightshroud2-01..04).
+- **Walkable hexes only** (user decision 2026-11-04, following Frosthaven build 26406455, which keeps its own terrain
+  placement to walkable hexes): a Tear is never offered or placed on a wall, void or obstacle hex. Every Tear placement
+  (card halves incl. Tear hexes and Terror Blade's two Tears, the killed-enemy Tear of Slice Through / Claws of the
+  Night, Rift Opener, the Torn Veil modifier) chooses its hexes in the engine's `CAbilityCreateShadow.Perform`
+  (SelectShadowPositions; none has an area or is an inline sub-ability). The engine already drops walls
+  (`WallObstacle`), non-walkable nodes, unrevealed rooms, fly-and-jump-proof obstacles, "cannot stop on" hexes and
+  hexes with a shadow, but NOT ordinary obstacles (node Blocked). BUILT in the plugin, no data change (CreateShadow's
+  step ignores a `TileFilter`): GHTearWalkable.cs swaps the step's `RemoveInvalidTilesForAbilityMirrored` call for
+  "engine filter, then walkable" (revealed, node walkable and not Blocked, no wall/obstacle prop, not a "cannot stop
+  on" hex) for a Nightshroud's CreateShadow; with no hex left the ability ends placing nothing (the engine's own
+  shadow-mark "no tiles" exit), never an empty choice. GHTears.TearHexes drops non-walkable Tear hexes the same way
+  (also Shadowstrike's landing hex). Proof line: `GHRule TearWalkable card {id} ...` (bench request
+  tear-walkable-1104). A Deathwalker's shadows are unchanged (the engine's own rule).
 - **Looks**: Tears look and are named like shadows (the help box says "place shadows":
   `FH/GUI_PLACE_SHADOWS_HELPBOX`; the card texts say "Tear").
 - **Tear hexes in area diagrams** (01, 07, 17, 19, 26, 28): the engine can't aim a placement at one hex of a rotated

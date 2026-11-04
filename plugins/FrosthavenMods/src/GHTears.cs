@@ -33,6 +33,8 @@ namespace FrosthavenMods
     ///    rule) and doesn't affect a figure standing there. The card's Tear placement (tag GH2ETearHex) may place only in
     ///    the blue hex(es) of that area, and only when the area's ability was performed (2e FAQ: "you must perform the
     ///    main-line ability to place the Tear"). Shadowstrike's teleport (tag GH2ETearHexTeleport) may land only there.
+    ///    Blue hexes that aren't walkable (a wall, void, an obstacle) are dropped: Tears go only on walkable hexes
+    ///    (GHTearWalkable.cs, which filters every Tear placement of hers).
     ///  - Push paths (Nightfall top, Voice of the Night bottom): a Nightshroud's push marks the pushed figure's temp vars
     ///    GH2EPushTear (true if it entered a hex with one of her Tears) and GH2EPushTearTiles (the first such hex) for
     ///    the card's riders.
@@ -469,7 +471,16 @@ namespace FrosthavenMods
             List<CTile> tiles = area.FlagsOfValidTiles
                 .Where(kv => (kv.Value & CAreaEffect.EHexFlag.Ally) != 0 && (kv.Value & CAreaEffect.EHexFlag.Enemy) == 0)
                 .Select(kv => kv.Key).ToList();
-            if (Logged.Add(ability.ID)) Log("TearHex", card, $"{why}: Tear hex(es) of {area.Name}: {string.Join(" ", tiles.Select(t => t.m_ArrayIndex.ToString()))}");
+            // a Tear goes only on a walkable hex (GHTearWalkable.cs, the user's decision 2026-11-04): a blue hex on a wall
+            // or an obstacle is not offered (and not a Shadowstrike landing hex either: no figure can stand there)
+            List<CTile> notWalkable = tiles.Where(t => !GHTearWalkable.Walkable(t)).ToList();
+            tiles.RemoveAll(notWalkable.Contains);
+            if (Logged.Add(ability.ID))
+            {
+                Log("TearHex", card, $"{why}: Tear hex(es) of {area.Name}: {string.Join(" ", tiles.Select(t => t.m_ArrayIndex.ToString()))}");
+                if (notWalkable.Count > 0)
+                    Plugin.Log.LogInfo($"GHRule TearWalkable card {card} {ability.Name}: {why}: Tear hex(es) not walkable, not offered ({string.Join(" ", notWalkable.Select(t => t.m_ArrayIndex.ToString()))}); {tiles.Count} left");
+            }
             return tiles;
         }
 
