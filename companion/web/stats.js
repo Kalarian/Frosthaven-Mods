@@ -27,6 +27,7 @@
   let notice = null;           // {tone, html}: the result of an export or import, shown above the view
   try { view = localStorage.getItem("stats-view") || "overview"; } catch (e) {}
   if (/^#stats\/\w+/.test(location.hash)) view = location.hash.split("/")[1];      // /#stats/luck opens that view
+  if (/^#stats\/scenario\/./.test(location.hash)) runKey = decodeURIComponent(location.hash.split("/").slice(2).join("/"));   // ...and /#stats/scenario/<record file> that scenario
 
   // ---- characters: one identity per class + name across the campaign, in order of first appearance. A colour is reused
   // once its character has stopped playing: a party has four heroes at most, but a long campaign retires many more than
@@ -245,9 +246,11 @@
     for (const r of rs) for (const p of r.party) {
       const c = r.chars[p.cls]; if (!c) continue;
       const k = ckey(p);
-      const a = t.get(k) || {key: k, runs: 0, rounds: 0, dealt: 0, taken: 0, healed: 0, kills: 0, hits: 0, biggest: 0, overkill: 0, melee: 0, ranged: 0, summons: 0, poison: 0, shielded: 0, noFields: 0, exhausted: 0, draws: [], deckN: 0, deckNulls: 0, deckX2: 0, luck: 0, lostToAvoid: 0, xp: 0, infused: {}, consumed: {}, cards: {}, cardDamage: {}, applied: {}, received: {}};
+      const a = t.get(k) || {key: k, runs: 0, rounds: 0, dealt: 0, taken: 0, healed: 0, kills: 0, hits: 0, biggest: 0, overkill: 0, melee: 0, ranged: 0, summons: 0, poison: 0, shielded: 0, noFields: 0, exhausted: 0, draws: [], deckN: 0, deckNulls: 0, deckX2: 0, luck: 0, lostToAvoid: 0, summonsTaken: 0, controlled: 0, controlledKills: 0, summonList: {}, xp: 0, infused: {}, consumed: {}, cards: {}, cardDamage: {}, applied: {}, received: {}};
       a.runs++; a.rounds += r.rounds || 0; a.exhausted += p.exhausted ? 1 : 0;
-      for (const f of ["dealt", "taken", "healed", "kills", "hits", "overkill", "summons", "lostToAvoid"]) a[f] += c[f] || 0;
+      for (const f of ["dealt", "taken", "summonsTaken", "healed", "kills", "hits", "overkill", "summons", "lostToAvoid"]) a[f] += c[f] || 0;
+      a.controlled += (c.controlled || {}).dealt || 0; a.controlledKills += (c.controlled || {}).kills || 0;
+      for (const sm of c.summonList || []) { const x = a.summonList[sm.name] || (a.summonList[sm.name] = {name: sm.name, runs: 0, dealt: 0, taken: 0, kills: 0}); x.runs++; x.dealt += sm.dealt; x.taken += sm.taken; x.kills += sm.kills; }
       a.xp += c.xpEarned || 0;
       if (c.melee == null) a.noFields++; else { a.melee += c.melee; a.ranged += c.ranged; a.poison += c.poison; a.shielded += c.shielded; }
       a.biggest = Math.max(a.biggest, c.biggest || 0);
@@ -302,7 +305,10 @@
       ["Party luck", signed(sum(party.map(x => sum((x.c.draws || []).map(d => d.luck))))), "modifier points vs. your decks"]]);
     const roundTable = f => table(["Round", ...party.map(x => x.name)], rounds.map((rn, i) => [rn, ...party.map(x => fmt(((x.c.byRound || {})[f] || [])[i]))]), party.map((_, i) => i + 1));
     h += card("Damage dealt, round by round", "Who did the damage each round (summons count for their owner).", columns({cats: rounds, series: per("dealt"), unit: "damage", catTitle: c => "Round " + c.slice(1)}), roundTable("dealt"));
-    h += card("Damage taken, round by round", "", columns({cats: rounds, series: per("taken"), unit: "damage", catTitle: c => "Round " + c.slice(1)}), roundTable("taken"));
+    const st = party.filter(x => x.c.summonsTaken).map(x => ({name: x.name + "'s summons", color: x.color, values: (x.c.byRound || {}).summonsTaken || []}));
+    h += card("Damage taken, round by round", "The characters' own damage taken." + (st.length ? " Their summons' is in the next chart." : ""), columns({cats: rounds, series: per("taken"), unit: "damage", catTitle: c => "Round " + c.slice(1)}), roundTable("taken"));
+    if (st.length) h += card("Damage summons took, round by round", "Split by whose summons took it.", columns({cats: rounds, series: st, unit: "damage", catTitle: c => "Round " + c.slice(1)}),
+      table(["Round", ...st.map(s => s.name)], rounds.map((rn, i) => [rn, ...st.map(s => fmt(s.values[i]))]), st.map((_, i) => i + 1)));
     const hand = party.map(x => ({name: who(x), short: x.name, color: x.color, values: (x.c.hand || []).map(hh => hh.available ?? hh.hand)})).filter(s => s.values.length);
     if (hand.length) h += card("Cards still available", "Hand plus discard pile each round, after its two cards were picked. Resting only moves cards between them, so this drops as cards are lost; below 2, the character exhausts.", lines({series: hand, unit: "cards", xTitle: i => "Round " + (i + 1)}),
       table(["Round", ...hand.map(s => s.short)], Array.from({length: Math.max(...hand.map(s => s.values.length))}, (_, i) => [String(i + 1), ...hand.map(s => fmt(s.values[i]))]), hand.map((_, i) => i + 1)));
@@ -310,9 +316,12 @@
     if (order.length) h += card("Turn order", "Where each character's turn fell in each round, counting every monster's and summon's turn too. Hover for that round's two initiatives.",
       bump({rounds: r.rounds || 1, series: order.map(x => ({name: who(x), short: x.name, color: x.color, points: x.c.turnOrder}))}),
       table(["Round", ...order.map(x => x.name)], Array.from({length: r.rounds || 1}, (_, i) => [String(i + 1), ...order.map(x => { const t = x.c.turnOrder.find(t => t.r === i + 1); return t ? `${t.pos} of ${t.of} <span class="note">(${t.inits.join(", ")})</span>` : "—"; })]), order.map((_, i) => i + 1)));
-    h += `<div class="card scard"><h3>The party</h3>` + table(["", "Character", "Level", "Damage dealt", "Taken", "Healing", "Kills", "Biggest hit", "Overkill", "Luck", "Cards lost to avoid damage", "XP"],
-      party.map(x => [dot(x), esc(who(x)) + (x.p.exhausted ? ' <span class="pill loss">exhausted</span>' : ""), fmt(x.p.level), fmt(x.c.dealt), fmt(x.c.taken), fmt(x.c.healed), fmt(x.c.kills), fmt(x.c.biggest), fmt(x.c.overkill),
-        signed(sum((x.c.draws || []).map(d => d.luck))), fmt(x.c.lostToAvoid), fmt(x.p.xp)]), [2, 3, 4, 5, 6, 7, 8, 9, 10, 11]) + `</div>`;
+    h += `<div class="card scard"><h3>The party</h3>` + table(["", "Character", "Level", "Damage dealt", "Taken", "Summons took", "Healing", "Kills", "Biggest hit", "Overkill", "Luck", "Cards lost to avoid damage", "XP"],
+      party.map(x => [dot(x), esc(who(x)) + (x.p.exhausted ? ' <span class="pill loss">exhausted</span>' : ""), fmt(x.p.level), fmt(x.c.dealt), fmt(x.c.taken), fmt(x.c.summonsTaken || 0), fmt(x.c.healed), fmt(x.c.kills), fmt(x.c.biggest), fmt(x.c.overkill),
+        signed(sum((x.c.draws || []).map(d => d.luck))), fmt(x.c.lostToAvoid), fmt(x.p.xp)]), [2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12]) + `</div>`;
+    const sums = party.flatMap(x => (x.c.summonList || []).map(s => [dot(x), esc(s.name), esc(x.name), fmt(s.dealt), fmt(s.taken), fmt(s.kills)]));
+    if (sums.length) h += `<div class="card scard"><h3>Summons</h3><p class="note">Each summon by name. Its damage and kills also count in its owner's totals above; the damage it took is the owner's "Summons took".</p>` +
+      table(["", "Summon", "Owner", "Damage dealt", "Damage taken", "Kills"], sums, [3, 4, 5]) + `</div>`;
     return h;
   }
 
@@ -324,13 +333,13 @@
     const series = ts.map(t => { let a = 0; return {name: who(t.c), short: t.c.name, color: t.c.color, values: t.draws.map(d => (a += d.luck))}; });
     for (const r of rs) for (const d of r.monsters.draws || []) run.push((acc += d.luck));
     if (run.length) series.push({name: "Monsters", short: "Monsters", color: MONSTER_LINE, values: run});
-    let h = `<div class="card"><p class="note" style="margin:0">Luck compares every modifier card drawn with the average card of the deck it came from. A <b>+1</b> drawn from a deck averaging +0 is +1 lucky. A null counts as −3 and a x2 as +3, about what they're worth on a typical attack. Above 0 means the draws beat the deck; it's not a skill score. Blesses and curses count as x2 and null draws.</p></div>`;
+    let h = `<div class="card"><p class="note" style="margin:0">Luck compares every modifier card drawn with the average card of the deck it came from. A <b>+1</b> drawn from a deck averaging +0 is +1 lucky. A null counts as −3 and a x2 as +3, about what they're worth on a typical attack. Above 0 means the draws beat the deck; it's not a skill score. Blesses and curses count as x2 and null draws. Rolling cards add to the card after them: only that final card is a draw, and its luck includes the rolling cards it carried (a blank rolling card, like "infuse any element", adds 0). A deck's average includes what its rolling cards add on average.</p></div>`;
     h += card("Running luck over the campaign", "Each line adds up one character's draws, in order. The monsters' deck is the grey line.", lines({series, unit: "modifier points vs. the deck", zero: true, xTitle: i => `Draw ${i + 1}`}));
     const rows = ts.map(t => {
       const nulls = t.draws.filter(d => d.kind === "null").length, x2s = t.draws.filter(d => d.kind === "x2").length;
-      return [dot(t.c), esc(who(t.c)), fmt(t.draws.length), `${nulls} <span class="note">(expected ${fmt(t.deckNulls)})</span>`, `${x2s} <span class="note">(expected ${fmt(t.deckX2)})</span>`, signed(t.luck / Math.max(t.draws.length, 1)), signed(t.luck)];
+      return [dot(t.c), esc(who(t.c)), fmt(t.draws.length), fmt(sum(t.draws.map(d => (d.rolling || []).length))), `${nulls} <span class="note">(expected ${fmt(t.deckNulls)})</span>`, `${x2s} <span class="note">(expected ${fmt(t.deckX2)})</span>`, signed(t.luck / Math.max(t.draws.length, 1)), signed(t.luck)];
     });
-    h += `<div class="card scard"><h3>Draws</h3>` + table(["", "Character", "Draws", "Nulls", "x2s", "Luck per draw", "Total luck"], rows, [2, 3, 4, 5, 6]) + `</div>`;
+    h += `<div class="card scard"><h3>Draws</h3>` + table(["", "Character", "Draws", "Rolling cards", "Nulls", "x2s", "Luck per draw", "Total luck"], rows, [2, 3, 4, 5, 6, 7]) + `</div>`;
     return h;
   }
 
@@ -350,9 +359,15 @@
     const old = ts.some(t => t.noFields);
     let h = card("How the damage was dealt", (old ? "Scenarios recorded before melee/ranged were tracked count under Other. " : "") + "Summons count for their owner.", hbars({rows, series: kinds, unit: "damage"}),
       table(["Character", ...kinds.map(k => k.name)], rows.map(r => [esc(r.label), ...r.values.map(fmt)]), [1, 2, 3, 4]));
-    h += `<div class="card scard"><h3>Per character</h3>` + table(["", "Character", "Scenarios", "Damage dealt", "Per round", "Hits", "Per hit", "Biggest hit", "Overkill (wasted)", "Poison bonus", "Damage taken", "Shield blocked"],
-      ts.map(t => [dot(t.c), esc(who(t.c)), fmt(t.runs), fmt(t.dealt), fmt(t.dealt / Math.max(t.rounds, 1)), fmt(t.hits), fmt(t.dealt / Math.max(t.hits, 1)), fmt(t.biggest), fmt(t.overkill), t.noFields === t.runs ? "—" : fmt(t.poison), fmt(t.taken), t.noFields === t.runs ? "—" : fmt(t.shielded)]),
-      [2, 3, 4, 5, 6, 7, 8, 9, 10, 11]) + `</div>`;
+    h += `<div class="card scard"><h3>Per character</h3>` + table(["", "Character", "Scenarios", "Damage dealt", "Per round", "Hits", "Per hit", "Biggest hit", "Overkill (wasted)", "Poison bonus", "Damage taken", "Summons took", "Shield blocked"],
+      ts.map(t => [dot(t.c), esc(who(t.c)), fmt(t.runs), fmt(t.dealt), fmt(t.dealt / Math.max(t.rounds, 1)), fmt(t.hits), fmt(t.dealt / Math.max(t.hits, 1)), fmt(t.biggest), fmt(t.overkill), t.noFields === t.runs ? "—" : fmt(t.poison), fmt(t.taken), fmt(t.summonsTaken), t.noFields === t.runs ? "—" : fmt(t.shielded)]),
+      [2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12]) + `</div>`;
+    const srows = ts.flatMap(t => Object.values(t.summonList).sort((a, b) => b.dealt - a.dealt).map(s => [dot(t.c), esc(s.name), esc(who(t.c)), fmt(s.runs), fmt(s.dealt), fmt(s.taken), fmt(s.kills)]));
+    if (srows.length) h += `<div class="card scard"><h3>Summons</h3><p class="note">Each summon by name. Its damage and kills count for its owner above; the damage it took is the owner's "Summons took".</p>` +
+      table(["", "Summon", "Owner", "Scenarios", "Damage dealt", "Damage taken", "Kills"], srows, [3, 4, 5, 6]) + `</div>`;
+    const crows = ts.filter(t => t.controlled || t.controlledKills).map(t => [dot(t.c), esc(who(t.c)), fmt(t.controlled), fmt(t.controlledKills)]);
+    if (crows.length) h += `<div class="card scard"><h3>Monsters the party controlled</h3><p class="note">Damage and kills by monsters a character controlled (not counted in that character's own damage).</p>` +
+      table(["", "Controlled by", "Damage dealt", "Kills"], crows, [2, 3]) + `</div>`;
     if (byCard) h += `<div class="cgrid">${byCard}</div>`;
     return h;
   }
@@ -377,8 +392,8 @@
       const x = t.applied[b];
       return [esc(who(t.c)), esc(b), fmt(x.self || 0), fmt(x.ally || 0), fmt(x.summon || 0), fmt(sum(Object.values(x)))];
     }));
-    h += card("Buffs the party gave", "Split by who gave them: to themselves, to another character, or to a summon.", given.length ? hbars({rows: given, series, unit: "times"}) : `<p class="note">None yet.</p>`,
-      givenTable.length ? table(["Character", "Buff", "Themselves", "Another character", "A summon", "Total"], givenTable, [2, 3, 4, 5]) : "");
+    h += card("Buffs the party gave", "Split by who gave them: to themselves, to an ally (another character or a scenario ally), or to a summon.", given.length ? hbars({rows: given, series, unit: "times"}) : `<p class="note">None yet.</p>`,
+      givenTable.length ? table(["Character", "Buff", "Themselves", "An ally", "A summon", "Total"], givenTable, [2, 3, 4, 5]) : "");
 
     const suffered = rowsFor(DEBUFFS, "received", k => k !== "self");
     const sources = new Map();
@@ -427,8 +442,14 @@
   function viewMonsters() {
     const rs = runs();
     if (!rs.length) return empty("No scenarios recorded yet.");
-    const hurt = new Map(), killed = new Map();
+    const hurt = new Map(), killed = new Map(), shurt = new Map(), lost = new Map(), shurtRows = new Map();
     for (const r of rs) {
+      for (const x of r.monsters.hurtSummons || []) {
+        const p = r.party.find(p => p.cls === x.owner); if (!p) continue;
+        const m = shurt.get(x.monster) || new Map(); m.set(ckey(p), (m.get(ckey(p)) || 0) + x.damage); shurt.set(x.monster, m);
+        const k = JSON.stringify([x.monster, x.summon, ckey(p)]); shurtRows.set(k, (shurtRows.get(k) || 0) + x.damage);
+      }
+      for (const [m, n] of Object.entries(r.monsters.alliesLost || {})) lost.set(m, (lost.get(m) || 0) + n);
       for (const x of r.monsters.hurt || []) {
         const p = r.party.find(p => p.cls === x.target); if (!p) continue;
         const m = hurt.get(x.monster) || new Map(); m.set(ckey(p), (m.get(ckey(p)) || 0) + x.damage); hurt.set(x.monster, m);
@@ -437,11 +458,20 @@
     }
     const chars = charOrder.filter(c => [...hurt.values()].some(m => m.has(c.key)));
     const rows = [...hurt.entries()].map(([m, by]) => ({label: m, values: chars.map(c => by.get(c.key) || 0)})).sort((a, b) => sum(b.values) - sum(a.values)).slice(0, 15);
-    let h = card("Nemeses: who hurt the party most", "Damage each kind of monster dealt, split by who took it.", rows.length ? hbars({rows, series: chars.map(c => ({name: who(c), color: c.color})), unit: "damage"}) : `<p class="note">No monster damage recorded.</p>`,
+    let h = card("Nemeses: who hurt the party most", "Damage each kind of monster dealt to the characters themselves, split by who took it." + (shurt.size ? " Damage to summons is in the next chart." : ""), rows.length ? hbars({rows, series: chars.map(c => ({name: who(c), color: c.color})), unit: "damage"}) : `<p class="note">No monster damage recorded.</p>`,
       table(["Monster", ...chars.map(c => c.name)], rows.map(r => [esc(r.label), ...r.values.map(fmt)]), chars.map((_, i) => i + 1)));
+    if (shurt.size) {
+      const owners = charOrder.filter(c => [...shurt.values()].some(m => m.has(c.key)));
+      const srows = [...shurt.entries()].map(([m, by]) => ({label: m, values: owners.map(c => by.get(c.key) || 0)})).sort((a, b) => sum(b.values) - sum(a.values)).slice(0, 15);
+      const detail = [...shurtRows.entries()].sort((a, b) => b[1] - a[1]).map(([k, n]) => { const [m, s, ck] = JSON.parse(k); return [esc(m), esc(s), esc(charOf(ck).name), fmt(n)]; });
+      h += card("Who hurt the summons", "Damage each kind of monster dealt to summons, split by whose summons they were.", hbars({rows: srows, series: owners.map(c => ({name: c.name + "'s summons", color: c.color})), unit: "damage"}),
+        table(["Monster", "Summon", "Owner", "Damage"], detail, [3]));
+    }
     const krows = [...killed.entries()].sort((a, b) => b[1] - a[1]).slice(0, 15);
     h += card("Monsters killed", "", hbars({rows: krows.map(([m, n]) => ({label: m, values: [n]})), series: [{name: "Killed", color: COLORS[0]}], unit: "killed"}),
       table(["Monster", "Killed"], krows.map(([m, n]) => [esc(m), fmt(n)]), [1]));
+    if (lost.size) h += `<div class="card scard"><h3>Allies lost</h3><p class="note">The scenario's own allies (City Guards, escorts) that died.</p>` +
+      table(["Ally", "Died"], [...lost.entries()].sort((a, b) => b[1] - a[1]).map(([m, n]) => [esc(m), fmt(n)]), [1]) + `</div>`;
     return h;
   }
 
