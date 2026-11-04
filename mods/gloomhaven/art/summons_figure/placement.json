@@ -12,7 +12,9 @@
     659,
     775
    ],
-   "bust": false,
+   "kind": "bust",
+   "cut": false,
+   "alpha_boost": false,
    "gain": 1.0,
    "left": 0.082,
    "top": 0.094,
@@ -21,45 +23,51 @@
   },
   "Battlebot": {
    "window": [
-    381,
-    345,
-    614,
-    633
+    190,
+    312,
+    805,
+    785
    ],
-   "bust": false,
+   "kind": "object",
+   "cut": false,
+   "alpha_boost": false,
    "gain": 1.0,
    "left": 0.061,
-   "top": 0.118,
+   "top": 0.262,
    "width": 0.739,
-   "height": 0.827
+   "height": 0.515
   },
   "BeastTyrantBear": {
    "window": [
-    283,
+    314,
     276,
-    670,
+    702,
     754
    ],
-   "bust": false,
+   "kind": "bust",
+   "cut": false,
+   "alpha_boost": false,
    "gain": 1.0,
    "left": 0.061,
-   "top": 0.118,
+   "top": 0.12,
    "width": 0.739,
-   "height": 0.827
+   "height": 0.825
   },
   "BlackUnicorn": {
    "window": [
-    426,
+    432,
     319,
-    579,
-    808
+    570,
+    490
    ],
-   "bust": true,
-   "gain": 1.4,
-   "left": 0.24,
+   "kind": "bust",
+   "cut": true,
+   "alpha_boost": false,
+   "gain": 1.0,
+   "left": 0.061,
    "top": 0.094,
-   "width": 0.38,
-   "height": 0.906
+   "width": 0.739,
+   "height": 0.829
   },
   "BurningAvatar": {
    "window": [
@@ -68,7 +76,9 @@
     582,
     400
    ],
-   "bust": true,
+   "kind": "bust",
+   "cut": true,
+   "alpha_boost": false,
    "gain": 1.0,
    "left": 0.128,
    "top": 0.094,
@@ -82,7 +92,9 @@
     631,
     475
    ],
-   "bust": true,
+   "kind": "bust",
+   "cut": true,
+   "alpha_boost": false,
    "gain": 1.0,
    "left": 0.061,
    "top": 0.094,
@@ -93,71 +105,81 @@
    "window": [
     399,
     120,
-    611,
+    610,
     381
    ],
-   "bust": true,
+   "kind": "bust",
+   "cut": true,
+   "alpha_boost": false,
    "gain": 1.0,
    "left": 0.061,
    "top": 0.094,
    "width": 0.739,
-   "height": 0.824
+   "height": 0.828
   },
   "GiantBat": {
    "window": [
-    431,
-    485,
-    534,
-    612
+    436,
+    490,
+    532,
+    608
    ],
-   "bust": false,
+   "kind": "beast",
+   "cut": true,
+   "alpha_boost": false,
    "gain": 1.0,
    "left": 0.061,
-   "top": 0.12,
+   "top": 0.094,
    "width": 0.739,
-   "height": 0.825
+   "height": 0.823
   },
   "GiantRat": {
    "window": [
-    344,
-    438,
-    509,
-    642
+    374,
+    521,
+    505,
+    683
    ],
-   "bust": false,
+   "kind": "beast",
+   "cut": false,
+   "alpha_boost": false,
    "gain": 1.0,
    "left": 0.061,
    "top": 0.117,
    "width": 0.739,
-   "height": 0.827
+   "height": 0.828
   },
   "GiantToad": {
    "window": [
-    291,
+    394,
     280,
-    673,
-    751
+    564,
+    489
    ],
-   "bust": false,
-   "gain": 1.49,
+   "kind": "bust",
+   "cut": true,
+   "alpha_boost": false,
+   "gain": 1.35,
    "left": 0.061,
-   "top": 0.12,
+   "top": 0.094,
    "width": 0.739,
-   "height": 0.825
+   "height": 0.823
   },
   "GreenAdder": {
    "window": [
-    307,
-    429,
-    523,
-    724
+    291,
+    405,
+    452,
+    604
    ],
-   "bust": false,
+   "kind": "beast",
+   "cut": true,
+   "alpha_boost": false,
    "gain": 1.0,
-   "left": 0.087,
+   "left": 0.061,
    "top": 0.094,
-   "width": 0.688,
-   "height": 0.85
+   "width": 0.739,
+   "height": 0.827
   },
   "HealingSprite": {
    "window": [
@@ -166,7 +188,9 @@
     496,
     475
    ],
-   "bust": true,
+   "kind": "bust",
+   "cut": true,
+   "alpha_boost": false,
    "gain": 1.0,
    "left": 0.125,
    "top": 0.094,
@@ -175,40 +199,46 @@
   },
   "IronBeast": {
    "window": [
-    305,
+    327,
     335,
-    639,
+    662,
     747
    ],
-   "bust": false,
-   "gain": 1.47,
+   "kind": "bust",
+   "cut": false,
+   "alpha_boost": false,
+   "gain": 1.48,
    "left": 0.061,
-   "top": 0.119,
+   "top": 0.122,
    "width": 0.739,
-   "height": 0.826
+   "height": 0.823
   },
   "Killbot": {
    "window": [
-    413,
-    389,
-    650,
-    681
+    193,
+    309,
+    767,
+    827
    ],
-   "bust": false,
+   "kind": "object",
+   "cut": false,
+   "alpha_boost": false,
    "gain": 1.0,
    "left": 0.061,
-   "top": 0.12,
+   "top": 0.218,
    "width": 0.739,
-   "height": 0.825
+   "height": 0.604
   },
   "LavaGolem": {
    "window": [
-    416,
+    407,
     184,
-    598,
+    589,
     408
    ],
-   "bust": true,
+   "kind": "bust",
+   "cut": true,
+   "alpha_boost": false,
    "gain": 1.0,
    "left": 0.061,
    "top": 0.094,
@@ -217,44 +247,50 @@
   },
   "LivingBomb": {
    "window": [
-    293,
+    361,
     292,
-    684,
-    776
+    607,
+    595
    ],
-   "bust": false,
+   "kind": "bust",
+   "cut": true,
+   "alpha_boost": false,
    "gain": 1.0,
    "left": 0.061,
-   "top": 0.116,
+   "top": 0.094,
    "width": 0.739,
-   "height": 0.828
+   "height": 0.824
   },
   "ManaSphere": {
    "window": [
-    250,
-    221,
-    735,
-    819
+    183,
+    219,
+    802,
+    823
    ],
-   "bust": false,
+   "kind": "object",
+   "cut": false,
+   "alpha_boost": false,
    "gain": 1.0,
    "left": 0.061,
-   "top": 0.12,
+   "top": 0.193,
    "width": 0.739,
-   "height": 0.825
+   "height": 0.653
   },
   "Monolith": {
    "window": [
-    311,
-    340,
-    672,
-    944
+    309,
+    119,
+    682,
+    949
    ],
-   "bust": false,
+   "kind": "object",
+   "cut": false,
+   "alpha_boost": false,
    "gain": 1.0,
-   "left": 0.15,
+   "left": 0.219,
    "top": 0.094,
-   "width": 0.561,
+   "width": 0.422,
    "height": 0.85
   },
   "MysticAlly": {
@@ -264,7 +300,9 @@
     577,
     400
    ],
-   "bust": true,
+   "kind": "bust",
+   "cut": true,
+   "alpha_boost": true,
    "gain": 1.0,
    "left": 0.139,
    "top": 0.094,
@@ -273,82 +311,94 @@
   },
   "NailSphere": {
    "window": [
-    396,
-    373,
-    608,
-    634
+    239,
+    240,
+    773,
+    775
    ],
-   "bust": false,
+   "kind": "object",
+   "cut": false,
+   "alpha_boost": false,
    "gain": 1.0,
    "left": 0.061,
-   "top": 0.121,
+   "top": 0.184,
    "width": 0.739,
-   "height": 0.824
+   "height": 0.671
   },
   "PlagueRat": {
    "window": [
-    343,
+    342,
     437,
-    503,
-    635
+    539,
+    681
    ],
-   "bust": false,
+   "kind": "beast",
+   "cut": false,
+   "alpha_boost": false,
    "gain": 1.0,
    "left": 0.061,
-   "top": 0.117,
+   "top": 0.116,
    "width": 0.739,
-   "height": 0.828
+   "height": 0.829
   },
   "RatKing": {
    "window": [
-    346,
-    435,
-    520,
-    650
+    380,
+    516,
+    516,
+    685
    ],
-   "bust": false,
-   "gain": 1.29,
+   "kind": "beast",
+   "cut": false,
+   "alpha_boost": false,
+   "gain": 1.0,
    "left": 0.061,
-   "top": 0.118,
+   "top": 0.113,
    "width": 0.739,
-   "height": 0.827
+   "height": 0.832
   },
   "RedFalcon": {
    "window": [
     440,
-    472,
-    538,
-    593
+    458,
+    541,
+    582
    ],
-   "bust": false,
+   "kind": "beast",
+   "cut": true,
+   "alpha_boost": false,
    "gain": 1.0,
    "left": 0.061,
-   "top": 0.119,
+   "top": 0.094,
    "width": 0.739,
-   "height": 0.826
+   "height": 0.822
   },
   "RockColossus": {
    "window": [
-    278,
+    419,
     262,
-    686,
-    765
+    571,
+    450
    ],
-   "bust": false,
+   "kind": "bust",
+   "cut": true,
+   "alpha_boost": false,
    "gain": 1.0,
    "left": 0.061,
-   "top": 0.12,
+   "top": 0.094,
    "width": 0.739,
-   "height": 0.825
+   "height": 0.828
   },
   "ShadowWolf": {
    "window": [
-    292,
+    310,
     334,
-    633,
+    651,
     755
    ],
-   "bust": false,
+   "kind": "bust",
+   "cut": false,
+   "alpha_boost": false,
    "gain": 1.43,
    "left": 0.061,
    "top": 0.119,
@@ -357,54 +407,78 @@
   },
   "SlimeSpirit": {
    "window": [
-    293,
-    264,
-    695,
-    723
+    253,
+    241,
+    719,
+    733
    ],
-   "bust": false,
-   "gain": 1.59,
+   "kind": "object",
+   "cut": false,
+   "alpha_boost": false,
+   "gain": 1.58,
    "left": 0.061,
-   "top": 0.181,
+   "top": 0.166,
    "width": 0.739,
-   "height": 0.764
+   "height": 0.707
+  },
+  "SpiritBanner": {
+   "window": [
+    330,
+    70,
+    727,
+    588
+   ],
+   "kind": "frame",
+   "cut": true,
+   "alpha_boost": false,
+   "gain": 1.31,
+   "left": 0.061,
+   "top": 0.094,
+   "width": 0.739,
+   "height": 0.873
   },
   "SpittingCobra": {
    "window": [
-    303,
-    440,
-    553,
-    748
+    283,
+    409,
+    461,
+    629
    ],
-   "bust": false,
+   "kind": "beast",
+   "cut": true,
+   "alpha_boost": false,
    "gain": 1.0,
    "left": 0.061,
-   "top": 0.12,
+   "top": 0.094,
    "width": 0.739,
-   "height": 0.825
+   "height": 0.827
   },
   "SwampLizard": {
    "window": [
-    304,
-    399,
-    562,
-    718
+    353,
+    416,
+    529,
+    633
    ],
-   "bust": false,
+   "kind": "beast",
+   "cut": true,
+   "alpha_boost": false,
    "gain": 1.0,
    "left": 0.061,
-   "top": 0.117,
+   "top": 0.094,
    "width": 0.739,
-   "height": 0.828
+   "height": 0.825
   },
   "TatteredWolf": {
    "window": [
-    285,
+    305,
     334,
-    628,
+    648,
     757
    ],
-   "bust": false,
+   "kind": "bust",
+   "cut": false,
+   "alpha_boost": false,
    "gain": 1.0,
    "left": 0.061,
    "top": 0.119,
@@ -418,7 +492,9 @@
     728,
     889
    ],
-   "bust": false,
+   "kind": "bust",
+   "cut": false,
+   "alpha_boost": false,
    "gain": 1.75,
    "left": 0.158,
    "top": 0.094,
@@ -427,12 +503,14 @@
   },
   "ViciousJackal": {
    "window": [
-    301,
+    311,
     328,
-    643,
+    653,
     750
    ],
-   "bust": false,
+   "kind": "bust",
+   "cut": false,
+   "alpha_boost": false,
    "gain": 1.0,
    "left": 0.061,
    "top": 0.119,
@@ -441,54 +519,62 @@
   },
   "VoidEater": {
    "window": [
-    304,
-    399,
-    562,
-    718
+    360,
+    418,
+    534,
+    631
    ],
-   "bust": false,
-   "gain": 1.81,
+   "kind": "beast",
+   "cut": true,
+   "alpha_boost": false,
+   "gain": 1.84,
    "left": 0.061,
-   "top": 0.117,
+   "top": 0.094,
    "width": 0.739,
-   "height": 0.828
+   "height": 0.819
   },
   "Ward": {
    "window": [
-    454,
-    26,
-    587,
-    984
+    443,
+    25,
+    600,
+    985
    ],
-   "bust": true,
+   "kind": "object",
+   "cut": false,
+   "alpha_boost": false,
    "gain": 1.0,
-   "left": 0.24,
+   "left": 0.354,
    "top": 0.094,
-   "width": 0.38,
-   "height": 0.906
+   "width": 0.154,
+   "height": 0.85
   },
   "WarHawk": {
    "window": [
-    416,
-    448,
-    545,
-    607
+    435,
+    449,
+    530,
+    566
    ],
-   "bust": false,
+   "kind": "beast",
+   "cut": true,
+   "alpha_boost": false,
    "gain": 1.0,
    "left": 0.061,
-   "top": 0.12,
+   "top": 0.094,
    "width": 0.739,
-   "height": 0.825
+   "height": 0.824
   },
   "WindTotem": {
    "window": [
-    421,
+    437,
     166,
-    631,
+    647,
     425
    ],
-   "bust": true,
+   "kind": "bust",
+   "cut": true,
+   "alpha_boost": false,
    "gain": 1.0,
    "left": 0.061,
    "top": 0.094,

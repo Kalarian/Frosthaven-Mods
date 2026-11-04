@@ -111,6 +111,13 @@ FIGURES = ROOT / "mods" / "gloomhaven" / "art" / "summons_figure"
 FIG_LUM, LUM_MIN, LUM_MAX, GAIN_MIN, GAIN_MAX = 103.0, 80.0, 125.0, 1.0, 2.4   # only brightened: a bright spike darkened a dark body below the panel's reach
 BUST_HEADS = 3.0     # a bust is about 3 heads tall (Torch Bearer: head in the top third); the head bone sits at the base of the skull, so top-to-bone is about one head
 HEAD_CENTRE = 0.13   # an upright figure's head bone (base of the skull) from its top, as a share of its height, when the render names none
+BEAST_WINDOW = 0.62  # a beast's window: this share of its height, the box's shape, its head at BEAST_HEAD_AT from the top
+BEAST_HEAD_AT = 0.38
+FRAME_TOP = 0.6      # a frame of thin poles (no solid body): its top part
+FRAME_SOLID = 0.16   # under this share of its outline solid (at the check's scale), an object is a frame of poles (the Spirit Banner: 0.14)
+ALPHA_SOLID, ALPHA_GAIN = 200, 1.8   # a figure whose mean alpha is under ALPHA_SOLID is a glow/ghost: alpha raised this much
+OUTLINE = (34, 26, 18, 255)
+FIG_WMIN_BEAST = 0.5 # a thin beast (a snake) at least this wide: its head large
 FIG_WMIN = 0.38      # Frosthaven's narrowest figure (its banners: 0.31 of the mask's width, measured), with a margin: a thinner one is drawn larger, cut below
 
 
@@ -119,57 +126,107 @@ def _lum(p):
 
 
 def frame(img, meta):
-    """The part of a cut-out render shown, as Frosthaven frames its summons: an upright figure (taller than long) as a
-    bust, from the top of its head to about BUST_HEADS heads down (head in the top third); a beast or an
-    object by its front: a window of the box's own shape, centred on the head. Returns (box, cut_at_bottom)."""
+    """The part of a cut-out render shown, as Frosthaven frames its summons. Returns (box, cut_at_bottom, kind).
+      - an upright figure with a head: a bust, from the top of its head to about BUST_HEADS heads down (head in the top
+        third), no wider than the box's shape, centred on the head (kind "bust");
+      - a beast (a head, not upright): its head and the front of its body, a window BEAST_WINDOW of its height in the
+        box's shape with the head in its upper part, so the head is large and inside the box (kind "beast": rats, hawks);
+      - anything without a head bone (a machine, a totem, a staff, a sphere): whole, like Frosthaven's Monolith-type
+        objects; a frame of thin poles (the Spirit Banner) from closer: its top part (kind "object" / "frame")."""
     from PIL import ImageFilter
     alpha = img.split()[3].point(lambda v: 255 if v > 16 else 0)
     full = alpha.getbbox()
     if full is None:
-        return None, False
-    # the figure's body: thin parts (an antenna, a pole, a tail tip, whiskers) opened away, as the capture check measures
-    # a figure (summon_portrait_check: 7 px of the mask); the full outline when the whole figure is thin (a staff)
-    n = max(3, (img.width // 40) | 1)   # about the check's 7 px at the mask's scale (a render is drawn at ~1/3.6)
+        return None, False, None
+    n = max(3, (img.width // 40) | 1)   # about the check's 7 px at the mask's scale
     body = alpha.filter(ImageFilter.MinFilter(n)).filter(ImageFilter.MaxFilter(n))
     bb = body.getbbox()
     full_area = (full[2] - full[0]) * (full[3] - full[1])
     solid = sum(1 for v in body.getdata() if v) if bb else 0
-    if bb is None or solid < 0.08 * full_area:
-        if not meta or meta.get("upright") is False or (full[3] - full[1]) < 2.5 * (full[2] - full[0]):
-            return None, False   # no solid body (a frame of thin poles: the Spirit Banner): the close-up portrait stays
-        bb = full                # a staff: drawn whole at Frosthaven's narrowest figure's width
-    else:
-        alpha = body
-    x0, y0, x1, y1 = bb
-    w, h = x1 - x0, y1 - y0
     head = meta.get("head") if meta else None
+    x0, y0, x1, y1 = full
+    w, h = x1 - x0, y1 - y0
     upright = meta.get("upright") if meta and "upright" in meta else h > 1.15 * w
+    # a figure that stands tall in the picture though its model is long on the ground (a raised snake) is framed as a bust
+    upright = upright or h > 0.9 * w
     clear = (spc.SLANT * MASK_W - spc.INSET) / (FALLBACK["height"] * MASK_H)   # the box's own shape, 0.79
-    if meta and not head and (upright or w <= clear * h):
-        return bb, False   # no head bone and upright: an object (a banner, a totem), drawn whole as Frosthaven's banners
+    if not head:
+        if (bb is None or solid < FRAME_SOLID * full_area) and upright and h < 2.5 * w:
+            # a frame of thin poles: its top part (the cross bar and what hangs from it), poles thickened later
+            return (x0, y0, x1, int(y0 + FRAME_TOP * h)), True, "frame"
+        return full, False, "object"
+    if bb is not None and solid >= 0.08 * full_area:
+        alpha = body
+        x0, y0, x1, y1 = bb
+        w, h = x1 - x0, y1 - y0
+    hx, hy = head
     if upright:
-        hy = head[1] if head and y0 < head[1] < y1 else y0 + HEAD_CENTRE * h
+        hy = hy if y0 < hy < y1 else y0 + HEAD_CENTRE * h
         bottom = min(y1, y0 + max(BUST_HEADS * (hy - y0), 0.35 * h))
         band = alpha.crop((0, y0, img.width, int(bottom))).getbbox()
         if band:
             x0, x1 = band[0], band[2]
         bh = int(bottom) - y0
-        # no wider than the box's shape, centred on the head: a tail or a wide stance (the Healing Sprite) or arms
-        # (Lava Golem) made the figure fit by its width and drew it small (the 2026-11-04 capture 8)
         if x1 - x0 > clear * bh:
-            hx = head[0] if head and x0 < head[0] < x1 else (x0 + x1) / 2
+            # centred on the bust's own mass (the head bone is at the neck: a snake's head sits off it)
+            band = alpha.crop((x0, y0, x1, int(bottom)))
+            cols = [sum(1 for j in range(band.height) if band.getpixel((i, j))) for i in range(0, band.width, 2)]
+            tot = sum(cols)
+            hx = x0 + 2 * sum(i * c for i, c in enumerate(cols)) / tot if tot else (x0 + x1) / 2
             ww = clear * bh
             left = min(max(x0, hx - ww / 2), x1 - ww)
             x0, x1 = int(left), int(left + ww)
-        return (x0, y0, x1, int(bottom)), bottom < y1 - 2
-    if w > clear * h:
-        # a beast or object longer than the box: its front, the box's shape, centred on the head (Frosthaven's falcon
-        # fills its box; a whole wolf narrowed to fit stood at half height)
-        hx = head[0] if head and x0 < head[0] < x1 else (x0 + x1) / 2
-        ww = clear * h
-        left = min(max(x0, hx - ww / 2), x1 - ww)
-        return (int(left), y0, int(left + ww), y1), False
-    return bb, False
+        return (x0, y0, x1, int(bottom)), bottom < y1 - 2, "bust"
+    # a beast: the head in the window's upper part, the window over the whole outline (the body box can drop a thin
+    # head: the snakes'), centred on the mass above the head bone (the bone is at the neck; a snake's head sits off it)
+    fx0, fy0, fx1, fy1 = full
+    fw, fh = fx1 - fx0, fy1 - fy0
+    wh = BEAST_WINDOW * fh
+    ww = min(fw, clear * wh)
+    hx = hx if fx0 <= hx <= fx1 else (fx0 + fx1) / 2
+    hy = hy if fy0 <= hy <= fy1 else fy0 + 0.3 * fh
+    bx0, bx1 = int(max(fx0, hx - ww)), int(min(fx1, hx + ww))
+    band = img.split()[3].crop((bx0, int(fy0), bx1, int(max(fy0 + 2, hy))))
+    cols = [sum(1 for j in range(0, band.height, 2) if band.getpixel((i, j)) > 16) for i in range(0, band.width, 2)]
+    if sum(cols):
+        mass = bx0 + 2 * sum(i * c for i, c in enumerate(cols)) / sum(cols)
+        hx = min(max(mass, hx - 0.5 * ww), hx + 0.5 * ww)   # within half a window of the bone (spread wings pulled it off)
+    top = min(max(fy0, hy - BEAST_HEAD_AT * wh), fy1 - wh)
+    left = min(max(fx0, hx - ww / 2), fx1 - ww)
+    return (int(left), int(top), int(left + ww), int(top + wh)), top + wh < fy1 - 2, "beast"
+
+
+def boost_alpha(fig):
+    """A glow or ghost material (fire, translucent bodies, particles) renders with little alpha, and its colour already
+    multiplied by it, so on the dark panel it washes out (Doppelganger, Burning Avatar, Mystic Ally, Ember Sprite): when
+    the figure's mean alpha is under ALPHA_SOLID, the colour is divided back out and the alpha raised."""
+    a = fig.split()[3]
+    px = [p for p in fig.getdata() if p[3] > 16]
+    if not px or sum(p[3] for p in px) / len(px) >= ALPHA_SOLID or sum(_lum(p) for p in px) / len(px) >= LUM_MAX:
+        return fig, False   # solid, or already as bright as Frosthaven's brightest figure (the Mana Sphere's glow)
+    r, g, b, a = fig.split()
+    ap = a.load()
+    rs, gs, bs = r.load(), g.load(), b.load()
+    for j in range(fig.height):
+        for i in range(fig.width):
+            av = ap[i, j]
+            if av <= 4:
+                continue
+            k = (255.0 / av) ** 0.5   # half way out of the alpha: all the way blew a ghost out to a flat grey
+            rs[i, j], gs[i, j], bs[i, j] = min(255, int(rs[i, j] * k)), min(255, int(gs[i, j] * k)), min(255, int(bs[i, j] * k))
+            ap[i, j] = min(255, int(av * ALPHA_GAIN))
+    return Image.merge("RGBA", (r, g, b, a)), True
+
+
+def thicken(fig, px):
+    """Thin poles drawn with a dark outline px wide (at the picture's own scale) under them, so they read at the box's size."""
+    from PIL import ImageFilter
+    n = max(3, int(px) | 1)
+    a = fig.split()[3].point(lambda v: 255 if v > 16 else 0).filter(ImageFilter.MaxFilter(n))
+    outline = Image.new("RGBA", fig.size, OUTLINE)
+    outline.putalpha(a)
+    outline.alpha_composite(fig)
+    return outline
 
 
 def light(fig):
@@ -191,10 +248,13 @@ def compose_figure(img, place, meta=None):
     """A cut-out render framed (frame), lit (light) and placed at Frosthaven's figure height and top margin, centred
     clear of the slant, narrowed to the clear width when wider; a bust runs to the mask's bottom edge, as Frosthaven's."""
     img = img.convert("RGBA")
-    box, cut = frame(img, meta)
+    box, cut, kind = frame(img, meta)
     if box is None:
         return None, None
-    fig, gain = light(img.crop(box))
+    fig, boosted = boost_alpha(img.crop(box))
+    if kind == "frame":
+        fig = thicken(fig, fig.width / 40)
+    fig, gain = light(fig)
     lo, hi = spc.INSET, spc.SLANT * MASK_W
     top = place["top"] * MASK_H
     h = (MASK_H - top) if cut else place["height"] * MASK_H
@@ -202,12 +262,15 @@ def compose_figure(img, place, meta=None):
     if w > hi - lo:
         w = hi - lo
         h = w * fig.height / fig.width
-    if w < FIG_WMIN * MASK_W:   # a staff, a banner pole: as wide as Frosthaven's narrowest figure, its foot cut by the frame
-        w = FIG_WMIN * MASK_W
+    wmin = FIG_WMIN_BEAST if kind == "beast" else FIG_WMIN
+    if w < wmin * MASK_W and kind != "object":   # a thin bust, beast or frame: at least Frosthaven's narrowest figure, cut below
+        w = wmin * MASK_W
         h = w * fig.height / fig.width
         cut = True
     if not cut:
-        top = place["top"] * MASK_H + (place["height"] * MASK_H - h)   # a wide figure stands on the same floor
+        # a wide figure stands on the same floor; an object drawn whole sits in the middle of the figure's box (a sphere,
+        # a bot: on the floor they left the box's top empty)
+        top = place["top"] * MASK_H + (place["height"] * MASK_H - h) * (0.5 if kind == "object" else 1.0)
     left = (lo + hi) / 2 - w / 2
     W, H = MASK_W * SCALE, MASK_H * SCALE
     fig = fig.resize((max(1, round(w * SCALE)), max(1, round(h * SCALE))), Image.LANCZOS)
@@ -216,11 +279,11 @@ def compose_figure(img, place, meta=None):
     out = Image.new("RGBA", (W, H), (0, 0, 0, 0))
     out.alpha_composite(fig, (ox, oy))
     h = min(h, MASK_H - top)
-    return out, {"window": list(box), "bust": cut, "gain": round(gain, 2), "left": round(left / MASK_W, 3),
+    return out, {"window": list(box), "kind": kind, "cut": cut, "alpha_boost": boosted, "gain": round(gain, 2), "left": round(left / MASK_W, 3),
                  "top": round(top / MASK_H, 3), "width": round(w / MASK_W, 3), "height": round(h / MASK_H, 3)}
 
 
-def self_check(out, rng):
+def self_check(out, rng, kind=None):
     """The composed figure measured as the capture check will (summon_portrait_check.figure_box on the dark panel, at the
     mask's scale): None when inside Frosthaven's range, else why not (a frame of thin poles reads as almost nothing)."""
     panel = Image.new("RGBA", (MASK_W, MASK_H), (16, 11, 5, 255))
@@ -229,7 +292,8 @@ def self_check(out, rng):
     if box is None:
         return "nothing measurable"
     fr = spc.fractions((0, 0, MASK_W, MASK_H), box)
-    out_of = [k for k, (lo, hi) in rng.items() if not lo <= fr[k] <= hi]
+    skip = spc.exempt(fr) | (spc.OBJECT_EXEMPT if kind == "object" else set())
+    out_of = [k for k, (lo, hi) in rng.items() if k not in skip and not lo <= fr[k] <= hi]
     return ("outside Frosthaven's range: " + ", ".join(f"{k} {fr[k]:.2f}" for k in out_of)) if out_of else None
 
 
@@ -244,7 +308,7 @@ def figures(renders):
         meta_p = f.with_suffix(".json")
         meta = json.loads(meta_p.read_text(encoding="utf-8")) if meta_p.exists() else None
         out, nums = compose_figure(Image.open(f), place, meta)
-        reason = "no solid figure" if out is None else self_check(out, rng)
+        reason = "no solid figure" if out is None else self_check(out, rng, nums.get("kind"))
         if reason:
             print(f"  {f.stem}: {reason}, keeps the close-up portrait")
             (FIGURES / f.name).unlink(missing_ok=True)

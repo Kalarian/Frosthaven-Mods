@@ -27,6 +27,8 @@ namespace FrosthavenMods
     {
         private const int Size = 1024, Layer = 31;   // a bust is cropped from it: 1024 keeps it sharp
         private static bool _done;
+        // the camera round from the face (degrees), higher for a headless long machine; a particle model's time
+        private const float Yaw = 25f, LongYaw = 50f, Rise = 0.18f, MachineRise = 0.6f, ParticleTime = 1.6f;
 
         private static string FlagFile => Path.Combine(BepInEx.Paths.ConfigPath, "gh_summon_render.txt");
 
@@ -95,6 +97,16 @@ namespace FrosthavenMods
                 Pose(visual);
                 var renderers = visual.GetComponentsInChildren<Renderer>(true).Where(r => r.enabled && r.gameObject.activeInHierarchy
                     && !(r is ParticleSystemRenderer) && !(r is TrailRenderer) && !(r is LineRenderer)).ToList();
+                if (renderers.Count == 0)
+                {
+                    // a model that is only particles (the Covetous Imp's whirlwind): its systems run ahead to a dense moment
+                    // and are drawn as they stand then
+                    var systems = visual.GetComponentsInChildren<ParticleSystem>(true);
+                    foreach (ParticleSystem ps in systems.Where(ps => ps.transform.parent == null || ps.transform.parent.GetComponentInParent<ParticleSystem>() == null))
+                        ps.Simulate(ParticleTime, true, true);
+                    renderers = visual.GetComponentsInChildren<ParticleSystemRenderer>(true).Where(r => r.enabled && r.gameObject.activeInHierarchy)
+                        .Cast<Renderer>().ToList();
+                }
                 if (renderers.Count == 0) { Plugin.Log.LogWarning($"Summon render: {model} has no renderers"); return false; }
                 foreach (var smr in renderers.OfType<SkinnedMeshRenderer>()) smr.updateWhenOffscreen = true;
                 Bounds b = renderers[0].bounds;
@@ -112,8 +124,22 @@ namespace FrosthavenMods
                 cam.allowMSAA = false;
                 cam.fieldOfView = 20f;
                 cam.nearClipPlane = 0.05f;
-                Vector3 fwd = visual.transform.forward;
-                Vector3 dir = (Quaternion.AngleAxis(-25f, Vector3.up) * fwd + Vector3.up * 0.18f).normalized;
+                // the model faces where its head is (its transform's forward isn't always the face: the Black Unicorn came out
+                // seen from the front); a long body (a horse, a rat) is seen from further round, a three-quarter view, and a
+                // headless machine from higher (a spider bot read as legs from the side)
+                Transform headBone = HeadBone(visual.transform);
+                Vector3 face = visual.transform.forward;
+                if (headBone != null)
+                {
+                    Vector3 off = headBone.position - b.center;
+                    off.y = 0f;
+                    if (off.magnitude > 0.12f * b.extents.magnitude) face = off.normalized;
+                }
+                float length = Mathf.Max(b.size.x, b.size.z);
+                bool longBody = length > 1.3f * b.size.y;
+                float yaw = longBody ? LongYaw : Yaw;
+                float rise = headBone == null && longBody ? MachineRise : Rise;
+                Vector3 dir = (Quaternion.AngleAxis(-yaw, Vector3.up) * face + Vector3.up * rise).normalized;
                 float radius = b.extents.magnitude;
                 float dist = radius / Mathf.Sin(cam.fieldOfView * 0.5f * Mathf.Deg2Rad) * 1.02f;
                 cam.farClipPlane = dist + radius * 3f;
@@ -154,7 +180,7 @@ namespace FrosthavenMods
                 File.WriteAllBytes(file, ImageConversion.EncodeToPNG(tex));
                 // where the head is, for the bust crop (tools/gh_summon_art.py): its bone projected into the picture (from the
                 // top left, in pixels), and whether the model stands upright (taller than its length)
-                Transform head = HeadBone(visual.transform);
+                Transform head = headBone;
                 string headJson = "null";
                 if (head != null)
                 {

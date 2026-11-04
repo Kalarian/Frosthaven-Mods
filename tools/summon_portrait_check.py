@@ -89,6 +89,46 @@ def figure_box(img, mask):
     return (x + bb[0], y + bb[1], x + bb[2], y + bb[3])
 
 
+def exempt(fr):
+    """Measures Frosthaven's own figures don't cover: a staff (a figure over 3 times as tall as wide: Frosthaven has
+    none, its narrowest is a banner at 0.31) is checked by its height and top/bottom only; a wide machine drawn whole
+    (over 1.4 times as wide as tall: Frosthaven's widest, the Hunter-Killer, is upright-ish) by its width and sides."""
+    wpx, hpx = fr["width"] * 115, fr["height"] * 127
+    if hpx > 3 * wpx:
+        return {"width", "left", "right"}
+    if wpx > 1.4 * hpx:
+        return {"height", "top", "bottom"}
+    return set()
+
+
+# an object drawn whole (a machine with its legs, a totem with its antenna, a sphere: gh_summon_art kind "object") is by
+# design not figure-sized: only its margins are checked (the dark bands above and beside it)
+OBJECT_EXEMPT = {"width", "height", "left", "right", "top", "bottom"}
+
+
+def card_kinds(ours):
+    """{'Class/Card': kind} for our capture: the card's summon model from the plugin's log lines ("summon block
+    ABILITY_CARD_<Name>/... (<Model>, ...") and the model's kind from art/summons_figure/placement.json."""
+    import re
+    fig = Path(__file__).resolve().parent.parent / "mods" / "gloomhaven" / "art" / "summons_figure" / "placement.json"
+    if not fig.exists():
+        return {}
+    kinds = {m: v.get("kind") for m, v in _json.loads(fig.read_text(encoding="utf-8")).get("models", {}).items()}
+    model_of = {}
+    for log in ours.glob("bepinex*.log"):
+        for m in re.finditer(r"summon block ABILITY_CARD_(\w+)/\w+ button \"[^\"]*\" \((\w+),", log.read_text(encoding="utf-8", errors="replace")):
+            model_of.setdefault(m.group(1).lower(), m.group(2))
+    out = {}
+    for d in ours.iterdir():
+        if d.is_dir():
+            for f in d.glob("*.png"):
+                key = re.sub(r"[^a-z0-9]", "", f.stem.lower())
+                for k in (key, key.replace("ether", "aether")):
+                    if k in model_of:
+                        out[f"{d.name}/{f.stem}"] = kinds.get(model_of[k])
+    return out
+
+
 def fractions(mask, box):
     x, y, w, h = mask
     x0, y0, x1, y1 = box
@@ -221,8 +261,10 @@ def main():
         ours = measure(a.ours, a.dumps, a.cards)
         place = PLACEMENT["frosthaven"] if PLACEMENT else {"height": 0.85, "top": 0.094}
         print(f"ours (figure box as above; then the margins above and left of the portrait, bright share, max {MARGIN_BRIGHT}):")
+        kinds = card_kinds(a.ours)
         for c, m, box, fr, _ in ours:
-            out = [k for k in keys if not rng[k][0] <= fr[k] <= rng[k][1]]
+            skip = exempt(fr) | (OBJECT_EXEMPT if kinds.get(c) == "object" else set())
+            out = [k for k in keys if k not in skip and not rng[k][0] <= fr[k] <= rng[k][1]]
             tb, lb = margins(Image.open(a.ours / f"{c}.png"), m, place)
             if tb > MARGIN_BRIGHT:
                 out.append(f"top margin filled {tb:.2f}")
