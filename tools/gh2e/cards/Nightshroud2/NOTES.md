@@ -73,8 +73,9 @@ list text `GH2E_Nightshroud2_26_B`) and Swallowed by Night bottom (a persistent 
 - **05 Swallowed by Fear** top: a Kill on the attack's target when it is alive with 2 or fewer HP (normal, elite and
   boss: the card names no exception, user decision A9).
 - **06 Dancing Shadows** top: the Geminate Voice of Salvation enemy aura (Attack -1, range 2, round).
-- **08 Black Knives** top: "+1 Attack on the second attack if the first kills": BUILT (GHTears.BlackKnives, prefix on
-  CAbilityAttack.AttackActor); proof pending: GHRule BlackKnives never seen in game yet (row Nightshroud2-16 was closed
+- **08 Black Knives** top: "+1 Attack on the second attack if the first kills": BUILT (GHTears.BlackKnivesBeforeDraw, prefix on
+  CAbilityAttack.DrawModifiers of the second multi-pass target; 2026-11-04 rebuilt from the AttackActor prefix,
+  "first target survived: no bonus" line for the other case); proof pending: GHRule BlackKnives never seen in game yet (row Nightshroud2-16 was closed
   on other rules), bench request needs-plugin-1104.
 - **09 Enervating Wound** bottom: a one-use death aura on enemies within range 2; the Heal 2 goes to
   `TriggerAbility.TargetingActor` (the killer, you or an ally; TriggerAbility is the cause of death in
