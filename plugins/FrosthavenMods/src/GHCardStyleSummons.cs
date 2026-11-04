@@ -318,13 +318,17 @@ namespace FrosthavenMods
                 t.alignment = TextAlignmentOptions.Top;
                 t.enableAutoSizing = false;
                 t.fontSize = SummonSpecialText / k;
-                t.text = specialText;
-                float th = t.GetPreferredValues(specialText, SummonWidth - 8f, float.PositiveInfinity).y;
+                // one running text, as Frosthaven's line ("All allies within 2 add +1 attack to one of their attacks each
+                // turn"): the generator's rows one per line made Conjured Aid's "Performs / heal 2 / range 2 / at end of
+                // turn" four lines down to the half's bottom (the 4K capture)
+                string line = string.Join(" ", special);
+                t.text = line;
+                float th = t.GetPreferredValues(line, SummonWidth - 8f, float.PositiveInfinity).y;
                 // a long one is set smaller (to 13, as Frosthaven's line) before it takes a fourth line
                 if (th > 3.2f * t.fontSize * 1.2f)
                 {
                     t.fontSize = SummonLineMin / k;
-                    th = t.GetPreferredValues(specialText, SummonWidth - 8f, float.PositiveInfinity).y;
+                    th = t.GetPreferredValues(line, SummonWidth - 8f, float.PositiveInfinity).y;
                 }
                 Box(go.transform, 4f, height + 1f, SummonWidth - 8f, th);
                 t.ForceMeshUpdate();
