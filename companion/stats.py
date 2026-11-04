@@ -245,7 +245,10 @@ def _card_damage(dealt, cards, nm=None):
     for e in dealt:
         amt = e.get("FinalDamageAmount", 0) or 0
         cid, act = e.get("CardID") or 0, (e.get("ActingAbilityName") or "")
-        if e.get("PerformedBySummons") and act == "DefaultAttack":
+        if e.get("AddedByMod") == "ControlledActor":
+            key, half = "controlled", "other"
+            name = "Monsters it controlled"
+        elif e.get("PerformedBySummons") and act == "DefaultAttack":
             sid = e.get("ActorWhoDealtDamageClassID") or ""
             key, half = "summon:" + sid, "other"
             name = (display_name(sid, nm) if sid else "Summons") + "'s own attacks (summon)"
@@ -473,13 +476,22 @@ def summarize(rec, path=None):
         summon_taken = [e for e in all_taken if is_summon(e, "ActorWhoReceivedDamageClassID")]
         kills = [k for k in a.get("Kills", []) if k.get("ActorWhoDiedType") not in FRIENDLY_TYPES]
         deck = decks.get(cls) or {"mean": 0}
+        # the hero's own draws, as the game files them (format 3 adds the draws on 0-damage hits the game never
+        # logged: AddedByMod NoDamageDraw, the game's own row shape). A monster he controls drawing from his deck is
+        # not his draw (statscheck: luck counts the hero's own draws)
         draws = [d for row in a.get("Modifiers", []) for d in _draws(row, deck)]
-        mine = ctrl.get(cls) or {}
-        for row in mine.get("draws", []):           # a controlled monster attacks with its controller's deck
-            for d in _draws(row, deck):
-                d["controlled"] = display_name(row.get("MainActorClassID"), nm)
-                draws.append(d)
-        draws.sort(key=lambda d: (d.get("o") or 0))
+        # monsters he controlled: format 3 copies their hits and kills into his own lists (AddedByMod ControlledActor,
+        # counted in his damage and kills); older records leave them under _monsters (found by turn, listed apart)
+        c_dealt = [e for e in dealt if e.get("AddedByMod") == "ControlledActor"]
+        c_kills = [k for k in kills if k.get("AddedByMod") == "ControlledActor"]
+        if c_dealt or c_kills or (rec.get("format") or 1) >= 3:
+            mine = {"dealt": sum(amount(e) for e in c_dealt), "kills": len(c_kills), "hits": sum(amount(e) > 0 for e in c_dealt),
+                    "by": Counter(), "included": True}
+            for e in c_dealt:
+                mine["by"][display_name(e.get("ActorWhoDealtDamageClassID"), nm)] += amount(e)
+        else:
+            mine = dict(ctrl.get(cls) or {}, included=False)
+        own_dealt = [e for e in dealt if e.get("AddedByMod") != "ControlledActor"]
         cards = defaultdict(lambda: {"plays": 0, "lost": 0})
         for e in a.get("DiscardCard", []):
             cid = e.get("DiscardedCardID")
@@ -516,12 +528,12 @@ def summarize(rec, path=None):
             "biggestTaken": max((amount(e) for e in taken), default=0),
             "overkill": overkill,
             "shielded": only(sum(e.get("Shielded", 0) or 0 for e in taken)),
-            "melee": only(sum(amount(e) for e in dealt if e.get("IsMelee") and not e.get("PerformedBySummons"))),
-            "ranged": only(sum(amount(e) for e in dealt if not e.get("IsMelee") and not e.get("PerformedBySummons"))),
+            "melee": only(sum(amount(e) for e in own_dealt if e.get("IsMelee") and not e.get("PerformedBySummons"))),
+            "ranged": only(sum(amount(e) for e in own_dealt if not e.get("IsMelee") and not e.get("PerformedBySummons"))),
             "summons": sum(amount(e) for e in dealt if e.get("PerformedBySummons")),
             "summonList": sorted(sm.values(), key=lambda s: -(s["dealt"] + s["taken"])),
             "controlled": {"dealt": mine.get("dealt", 0), "kills": mine.get("kills", 0), "hits": mine.get("hits", 0),
-                           "by": dict(mine.get("by") or {})},
+                           "by": dict(mine.get("by") or {}), "included": mine["included"]},
             "poison": only(sum(e.get("PoisonDamage", 0) or 0 for e in dealt)),
             "byRound": {
                 "dealt": _per_round(dealt, rounds, amount),
@@ -560,6 +572,19 @@ def summarize(rec, path=None):
     deaths = (actors.get("_monsters") or {}).get("Deaths", [])
     killed = Counter(display_name(k.get("ActorWhoDiedClassID"), nm) for k in deaths
                      if k.get("ActorWhoDiedType") in MONSTER_TYPES)
+    # every monster death, by who killed it: the party (heroes and their summons: the heroes' own Kills lists),
+    # monsters a hero controlled, the other monsters (the two factions kill each other), scenario allies, and the rest
+    # (traps, hazards, no killer)
+    mon_deaths = [k for k in deaths if k.get("ActorWhoDiedType") in MONSTER_TYPES]
+    by_party = sum(c["kills"] for c in chars.values())
+    by_ctrl = sum(1 for k in mon_deaths if k.get("ActorWhoKilledType") == "Player"
+                  and k.get("ActorWhoKilledClassID") not in party_ids and k.get("ActorWhoKilledClassID") not in summons)
+    # (format 3: those kills are in the controller's own Kills already, so in by_party)
+    by_ctrl = max(0, by_ctrl - sum(c["controlled"]["kills"] for c in chars.values() if c["controlled"]["included"]))
+    by_mon = sum(1 for k in mon_deaths if k.get("ActorWhoKilledType") in MONSTER_TYPES)
+    by_ally = sum(1 for k in mon_deaths if k.get("ActorWhoKilledType") == "Ally")
+    death_split = {"total": len(mon_deaths), "party": by_party, "controlled": by_ctrl, "monsters": by_mon,
+                   "allies": by_ally, "other": max(0, len(mon_deaths) - by_party - by_ctrl - by_mon - by_ally)}
     allies_lost = Counter(display_name(k.get("ActorWhoDiedClassID"), nm) for k in deaths if k.get("ActorWhoDiedType") == "Ally")
     monster_draws = []
     mdeck = _deck(rec.get("monsterDeck"))
@@ -590,7 +615,7 @@ def summarize(rec, path=None):
         "monsters": {"hurt": [{"monster": k[0], "target": k[1], "damage": v} for k, v in nemesis.most_common()],
                      "hurtSummons": [{"monster": k[0], "owner": k[1], "summon": k[2], "damage": v}
                                      for k, v in nemesis_summons.most_common()],
-                     "killed": dict(killed), "alliesLost": dict(allies_lost), "deck": mdeck, "draws": monster_draws},
+                     "killed": dict(killed), "deaths": death_split, "alliesLost": dict(allies_lost), "deck": mdeck, "draws": monster_draws},
         "summonPoolDamage": summon_dealt,
     }
 
