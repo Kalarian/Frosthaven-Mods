@@ -70,8 +70,9 @@ lost icons were checked against the sheet by script: all match except the three 
   range at least 1). A converted ranged attack keeps its range (the 2e card doesn't say).
 - **15 Precaution** top: Shield 1 this round on you and every ally. "Move the token back one slot on a Prescription":
   Frosthaven's `MoveActiveBonusTracker` only moves bonuses from the holder's own class cards
-  (GetActiveBonusesWithTrackers: card ClassID == holder's class), and a Prescription stays a Sawbones card: text only,
-  **NEEDS PLUGIN**.
+  (GetActiveBonusesWithTrackers: card ClassID == holder's class), and a Prescription stays a Sawbones card: **BUILT**
+  (GHSawbones2e.PrescriptionBack, MiscVars GH2E_PrescriptionBack; proof: GHRule PrescriptionBack card 33215 seen in
+  game, row Sawbones2-04).
 - **17 Blood Transfusion** top: Heal X = damage dealt by the attack (Drifter Consume Stamina shape). Bottom: Safeguard on
   one figure within range 1 with "remove all conditions" and "give a pack" as sub-abilities on the same target.
 - **18 Experimental Stimulants** top: Retaliate 2 this round on an adjacent ally; the Prescription clause is a
@@ -86,21 +87,25 @@ lost icons were checked against the sheet by script: all match except the three 
 - **22 Amputate** bottom: Heal 7 with `Filter: [Self, Ally, Enemy]` and the heal's own Stun (mandatory). **Unverified**
   that Frosthaven lets a heal target an enemy.
 - **23 Return the Favor** bottom: one condition removed from an adjacent ally, XP 1 on the removal; "you may give one
-  adjacent enemy the condition you removed" is text only, **NEEDS PLUGIN** (Pain Conduit's Line of Transference does it
-  for your own conditions with a Choose block + `AddNegativeConditions`, self only).
+  adjacent enemy the condition you removed" is **BUILT** (GHSawbones2e.TransferRemoved, MiscVars GH2E_TransferRemoved;
+  GHRule ReturnTheFavor card 33223 seen 7 times, but only the "no enemy adjacent" branch: the actual give to an enemy
+  is proof pending, bench requested).
 - **26 Take Your Medicine** top: a start-of-turn give on the ally would come from the ally's class: CAbilityGiveSupplyCard
   takes `TargetingActor.CharacterClass.SupplyCards`, and the ally has none. **Approximation:** the three packs go to the
   adjacent ally at once (`GiveSupplyCard: [13230, 13230, 13230]`; FreeCopy turns the list into three free copies), not
   one per turn; it no longer counts as an active Prescription. Bottom: "each ally may immediately play one Medical Pack
-  from their hand for one action": text only, **NEEDS PLUGIN** (candidate shape: Geminate's `SelectAndPlayCard` with
-  `CardPile: Hand` and `IsCardValid: AbilityCard.SupplyCard`, targeted at each ally; not used, untested on another
-  figure).
+  from their hand for one action": **BUILT** (GHSawbones2e.AbilityEnded/NextPack, MiscVars GH2E_AlliesPlayPacks,
+  template BPlayPack + GHAllyCardPlay; GHRule AlliesPlayPacks card 33226 seen, "Soothsinger may play one Medical Pack"
+  offered; an ally actually playing a pack (GHRule AllyCardPlay card 33226) is proof pending). The top's per-turn pack
+  from the Sawbones' supply is built too (GHSupplyCards, GHRule PackFromOwnerSupply seen).
 - **27 Euthanize** top: Kill within range 1, normal, elite and boss (user decision A9), damaged, `TargetNegativeConditionCount >= 2`,
   `Health <= 8`. Bottom: one Damage 1 carrying Wound, Poison, Muddle (same target, same result).
 - **28 Secret of the Oak** top: remove all conditions first (the parent ability, range 1), then on the same figure
   Heal 6, Safeguard, Shield 2 this round + XP 1 if it holds a Prescription (sub filter; unverified as in 18).
   Bottom: a dummy persistent bonus (Shattersong Empowering Note's NullTargeting) keeps the card active and lost as
-  printed; "+4 Attack or +4 Move after a heal on a Medical Pack card" is text only, **NEEDS PLUGIN**.
+  printed; "+4 Attack or +4 Move after a heal on a Medical Pack card" is **BUILT** (GHSawbones2e.AfterPackHeal,
+  MiscVars GH2E_SecretOfTheOak, template BSecretChoice; row Sawbones2-17 closed by code reading only: GHRule
+  SecretOfTheOak card 33228 never seen in game, proof pending).
 - **29 Grisly Trauma** bottom: Crushing Weight's melee-only BuffAttack with a `Target: 1` effect (HIVE Rapid Fire),
   one use, this round.
 - **Medical Packs**: mandatory self-Poison (33) and self-Immobilize (35) are `AutoTrigger` + `CanSkip: False` second
@@ -115,11 +120,14 @@ lost icons were checked against the sheet by script: all match except the three 
 - 5 Follow-up Care: the conditional "+1 Attack if an ally has an active Prescription" needs the plugin: plain +1 cards
   until then.
 - 6 Field Dressing: new rolling `AMC_GH2E_Sawbones2_Heal3Range1_R`.
-- 7 Potent Remedies (linked, 2): text only, **NEEDS PLUGIN** (+1 Heal on Medical Pack heals).
-- 8 Friend of the Oak (linked, 2): Frosthaven's outpost has no Sanctuary of the Great Oak donation: text only.
+- 7 Potent Remedies (linked, 2): **BUILT** (GHPerks.BeforeAnnounce/AfterHeal; proof: GHRule PotentRemedies on
+  33230-33235 seen, row Sawbones2-12).
+- 8 Friend of the Oak (linked, 2): **BUILT** as a free Temple blessing per outpost phase (the FAQ's Devout;
+  GHSawbones2e.CanBlessFree/BlessStart; proof: GHRule FriendOfTheOak card 0 seen, row Sawbones2-13).
 - 9 Restorative Rounds (linked, 3): after each long or short rest, if an ally holds a Prescription, you gain one Medical
-  Pack (GiveSupplyCard to yourself, so it comes from your own supply). Moving a Prescription token back: **NEEDS PLUGIN**
-  (same reason as Precaution).
+  Pack (GiveSupplyCard to yourself, so it comes from your own supply). Moving a Prescription token back: **BUILT**
+  (GHSawbones2e.PrescriptionBack, MiscVars GH2E_PrescriptionBackOne; row Sawbones2-14 bench PASS covers the pack;
+  the "Restorative Rounds: token moved" GHRule PrescriptionBack line was never seen: proof pending).
 - Masteries: "Constant Care" uses the 1st edition crossover's `FrosthavenMods_AllySupportEveryTurn` (broader: any ally
   help counts; long-rest rounds are not exempt unless the plugin skips them). "Never attack an undamaged enemy while a
   damaged monster lives, 10+ attacks" has no existing pattern: left out.
@@ -130,7 +138,8 @@ lost icons were checked against the sheet by script: all match except the three 
   duplicate of a held card (the hand UI throws on duplicate IDs). With six single packs, three givers, Take Your
   Medicine's three and two perks, running out is likely: give nothing when none is free (2e: "may only be performed if
   at least one medical pack remains"). Optionally pick a random free copy instead of the lowest ID.
-- **Plugin (NEEDS PLUGIN rules)**: moving a Prescription's token back on an ally (Precaution, perk 9; MoveActiveBonusTracker
+- **Plugin rules (all BUILT since 2026-11-02, see the card-accuracy section below; Do No Harm's re-Stun is data,
+  ApplyConditionOnLoseCondition)**: moving a Prescription's token back on an ally (Precaution, perk 9; MoveActiveBonusTracker
   rejects cards of another class); Do No Harm's re-Stun token; Return the Favor's condition transfer to an enemy; Take
   Your Medicine's "allies play a Medical Pack now" and its per-turn pack (a supply give from an ally's bonus should use the
   bonus caster's supply); Secret of the Oak bottom (+4 after a Medical Pack heal); perk 5 conditional +1; perk 7 +1 Heal
@@ -146,7 +155,7 @@ packcheck 0 problems / 0 warnings, rulecheck 48 ok, no gh_port warnings, no miss
 "35 of 30 cards": the six Medical Packs share one sheet name, so the name-keyed total counts five fewer (cosmetic).
 - Perk Emergency Supplies: modifier rewritten, `AMC_GH2E_Sawbones2_Pack_M2` is now -2 with a top-level Choose (Frosthaven's AMC_PushOrPull2_R) whose one option is the GiveSupplyCard 33230 to you or an adjacent ally (a GiveSupplyCard ability on a modifier card stops the game when drawn; a Choose's option runs as an ordinary ability). The give can be skipped (printed: mandatory). Bench it.
 - Perk Sedation: modifier rewritten, `AMC_GH2E_Sawbones2_DisarmStun_P1` is now +1 with a Choose whose one option is Stun on the attack's target (NullTargeting + Conditions, aimed by AddValidActorInRange/AddActorToTarget: TargetActor) with a self-Disarm NullTargeting sub-ability; skipping the Choose = no Stun, no Disarm, so the printed "you may" is now real (a Disarm ability on a modifier card stops the game when drawn). Supersedes the always-stun approximation above. Bench both choices.
-- 2026-11-01: the perk modifiers built on a Choose inside a modifier card are plain Frosthaven cards for now (NEEDS PLUGIN): Sedation's self-Disarm option stopped the game ('Invalid targeting type', 2e rerun 10:47), and the same untested shape was in every Choose modifier. Each perk now gives only its number, never worse than not taking it.
+- 2026-11-01: the perk modifiers built on a Choose inside a modifier card were plain Frosthaven cards (superseded: Sedation is BUILT in GHSawbones2e.Sedation, GHRule Sedation seen, row Sawbones2-10): Sedation's self-Disarm option stopped the game ('Invalid targeting type', 2e rerun 10:47), and the same untested shape was in every Choose modifier. Each perk now gives only its number, never worse than not taking it.
 
 ## 2026-11-02: modifier abilities and Safeguard
 

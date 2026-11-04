@@ -40,8 +40,9 @@ Range, Target, Shield, Retaliate or Push is written as `SquareEnhancements`; the
 - **09 Unending Dominance** top: recover one lost card + Invisible self; "on the next summon action you perform, any
   summons summoned by that action gain Invisible" = a one-slot trigger on your own ability end
   (`DuringActionAbilityOnAbilityEnded`, Shattersong Feedback) valid for a performed Summon ability, giving Invisible to
-  **up to two of your summons, picked by you** (APPROXIMATION: the data can't name "the summons that action summoned";
-  NEEDS PLUGIN for the exact rule). Unverified. Bottom: Move 2, grant Move 2 (both square marks).
+  **up to two of your summons, picked by you** (superseded: the exact rule is **BUILT**, GHSoultether.Summoned/AfterValidActors +
+  MiscVars GH2E_LastSummoned: exactly the summons that action created; proof: GHRule LastSummoned card 33509 seen,
+  row Soultether-02). Bottom: Move 2, grant Move 2 (both square marks).
 - **10 Shadow Dart** bottom: Frosthaven's Decaying Will bottom word for word (BlockRetaliate aura on your summons).
 - **12 Primal Assault** top: three separate consumes on the granted attack (Wound / Pierce 2 / Curse).
 - **14 Biting Wind** top: Push 1 [square] as an inline push sub-ability; consume Air overrides both the attack (+1, +1
@@ -54,8 +55,9 @@ Range, Target, Shield, Retaliate or Push is written as `SquareEnhancements`; the
   summons, slots [1,0,1]. Unverified: that Invisible + Stun land on the saved summon from an aura.
 - **17 Void Imbuement** top: persistent BuffAttack (+1, Pierce 1) aura on your summons, slots [0,0,1], not lost.
 - **18 Shaping the Void** bottom: Heal 1 on all your summons within range 1 (`Target -1, Filter OwnSummon`).
-- **19 Deadly Mischief**: the Covetous Imp's "you gain the money token directly" is text only. **NEEDS PLUGIN** (no
-  "gain a money token" in Frosthaven's data).
+- **19 Deadly Mischief**: the Covetous Imp's "you gain the money token directly" is **BUILT** (GHSoultether.Dying:
+  the victim drops no token, the Soultether makes one loot-deck draw, Frosthaven FAQ section 10). Row Soultether-09
+  closed by code only; GHRule CovetousImp card 33519 never seen in game: proof pending.
 - **20 Strength in Numbers** top: "+1 Heal on each target adjacent to two or more allies" = ConditionalOverrides
   `TargetAdjacentAllies: ">= 2"` (Pinning Charge's test) on the heal; unverified on a heal (who counts as the target's
   ally). Bottom: the 1st edition `StatIsBasedOnX ActorCount`, counting `TargetType: OwnSummon` (the 1st edition counted
@@ -70,7 +72,8 @@ Range, Target, Shield, Retaliate or Push is written as `SquareEnhancements`; the
   `[Self, Ally]`, so when you heal yourself you perform the push (Shattersong Lifting Voice grants to self). Bench.
 - **28 Otherworldly Rage** bottom: HIVE Recall top (`SelectAndPlayCard` from the lost pile, summon actions only,
   `BlockXP`); "its summons gain Ward, Invisible, Strengthen" = Ward + Invisible + Strengthen on **up to two of your
-  summons, picked by you** (APPROXIMATION as 09; NEEDS PLUGIN for the exact rule). Then Invisible self. Unverified:
+  summons, picked by you** (superseded: **BUILT** exactly as 09, GH2E_LastSummoned / GH2E_ResetLastSummoned; proof:
+  GHRule LastSummoned card 33528 seen, row Soultether-05). Then Invisible self. Unverified:
   where the replayed card ends up.
 - **29 Interplanar Mastery** bottom: the grant performs Teleport 3 and Shield 1 (round) on the summon; consume Dark
   "all adjacent enemies suffer damage 1 and gain Muddle" read as adjacent to the granted summon (the row sits in the
@@ -90,12 +93,12 @@ Range, Target, Shield, Retaliate or Push is written as `SquareEnhancements`; the
 | Iron Beast | IronBeast2ID | IronBeast | HP 7, Move 2, Attack 1, Shield 1, Retaliate 1 |
 | Shadow Wolf (x2) | ShadowWolf2ID | ShadowWolf | Pierce 1; death trigger: infuse Dark + Invisible on the other living Shadow Wolves (Flesh Bomb's `DuringActionAbilityOnDeath`, `HeroSummonClasses` filter). Unverified |
 | Thorn Shooter | ThornShooter2ID | ThornShooter | attack slot = Poison only: **Attack 0 + Poison** (decision: GHS stores attack = poison; an attack of 0 still draws a modifier) |
-| Rift Spirit | RiftSpiritID | **MysticAlly** (stand-in: an ethereal ranged spirit) | Attack 0 + Muddle, range 3; end of turn Shield 1 (round) on one ally within 3 = `SpecialAbilities` (Repair Drone). APPROXIMATION: the summon's AI picks the ally ("you control the grant abilities" NEEDS PLUGIN) |
+| Rift Spirit | RiftSpiritID | **MysticAlly** (stand-in: an ethereal ranged spirit) | Attack 0 + Muddle, range 3; end of turn Shield 1 (round) on one ally within 3 = `SpecialAbilities` (Repair Drone). the summoner picks the ally: **BUILT** (GHSoultether.AfterSort, GH2E_SummonerPicksTarget; proof: GHRule RiftSpiritGrant seen, row Soultether-10) |
 | Floating Jellyfish | FloatingJellyfishID | **NailSphere** (stand-in: the 1st edition Summoner's floating spiked sphere) | Flying; +3 Move while Air is strong or waning = hidden BuffMove with an element Requirement. Unverified on a summon's AI move |
-| Covetous Imp | CovetousImpID | **SandDevil** (stand-in: a small devil) | money token rule: **NEEDS PLUGIN** (text on the card) |
+| Covetous Imp | CovetousImpID | **SandDevil** (stand-in: a small devil) | money token rule: **BUILT** (GHSoultether.Dying, GHRule CovetousImp; proof pending, never seen in game) |
 | Ember Sprite | EmberSpriteID | **BurningAvatar** (stand-in: a flying fire figure) | Flying; Retaliate 1 range 3 aura on allies within 3 while Fire is strong or waning (Lashing Tendrils' Retaliate aura + Banner range aura + element Requirement). Unverified |
 | Rock Colossus | RockColossus2ID | RockColossus | Muddle, Retaliate 2; Heal 1 self at end of turn (`SpecialAbilities`); +1 to incoming heals (Voice from Below's `BuffIncomingHeal`, persistent) |
-| Slime Spirit | SlimeSpirit2ID | SlimeSpirit | Poison; first lethal damage negated once (Metal Mosaic perk 10, one-slot). The second Slime Spirit it should summon: **NEEDS PLUGIN** |
+| Slime Spirit | SlimeSpirit2ID | SlimeSpirit | Poison; first lethal damage negated once (Metal Mosaic perk 10, one-slot). The second Slime Spirit: **BUILT** (GHSoultether.SlimeSplit; proof: GHRule SlimeSplit card 33525 seen, row Soultether-12) |
 | Void Eater | VoidEater2ID | VoidEater | kill while Dark strong/waning: you Curse one enemy of your choice (monsters share one modifier deck) via `DuringActionAbilityOnKill` (Drifter Fortitude, killer checked by class). Unverified |
 | Fey Subjugator | FeySubjugatorID | **HealingSprite** (stand-in: the 1st edition Summoner's sprite) | Flying, range 4; after attacking a normal/elite enemy, that enemy performs Attack -1 at its own range (decision C; Range 0 without RangeIsBase) = control sub-ability on the summon's attack target (`AttackOverride`, `UseParentTargets`, driven by the summon's owner, `ControlActorType Player`: rulebook p33, the commanding figure decides). Unverified |
 | Prismatic Unicorn | PrismaticUnicornID | BlackUnicorn | Pierce 2; end of turn infuse Fire/Air/Dark with the element picker (`SpecialAbilities`). Unverified who picks |
@@ -134,7 +137,8 @@ text. HP, hand size and traits are GHS's (classes.json).
 
 ## Shared changes wanted
 
-1. **Plugin** (NEEDS PLUGIN): Covetous Imp's money token on kill (19); the Slime Spirit's second spirit on its saved
+1. **Plugin** (all BUILT in GHSoultether.cs, see the card-accuracy section below; only the Covetous Imp still lacks an
+   in-game proof line): Covetous Imp's money token on kill (19); the Slime Spirit's second spirit on its saved
    death (25); "summons summoned by that action" for Unending Dominance top (09) and Otherworldly Rage bottom (28),
    now "up to two of your summons, picked by you"; the player choosing the Rift Spirit's Shield target (05); masteries
    (two new tags: summon actions before the first rest kept all scenario; different summon abilities in round 1 across

@@ -78,11 +78,12 @@ cards; engine behaviour was read in the decompiled `ScenarioRuleLibrary.dll` whe
   `DuringActionAbilityOnAttacked` with the attacker adjacent (Infuser Coalescing Darkness' `TriggerActor.IsInRangeOf`),
   i.e. it heals whenever an adjacent enemy attacks you, even if you have no retaliate active. The "repeat once if still
   at half or less" is exact: a Self conditional override +1 Heal when `Health + 1 <= MaxHealthHalfRoundedUp`.
-  NEEDS PLUGIN for an exact on-retaliate trigger.
+  BUILT since (2026-11-04 check): exact on-retaliate trigger, persistent marker GH2E_GrowingRage, GHRetaliate2e
+  (after each retaliate; proof: GHRule GrowingRage card 32612 seen in game, row Berserker2-21).
 - 15 Final Fight top: `EndTurnAbility` persistent bonus performing Attack 5 with `AttackHasAdvantage`,
-  `XPTracker: [0,1,1,1]` (this turn + the next three), lost after. NEEDS PLUGIN: "you become exhausted when this card
-  moves to your lost pile" is text only (no Frosthaven shape ties exhaustion to the tracker running out; 1e's
-  `ExhaustSelf` exhausts at the end of the action that uses it). As written the card is stronger than printed.
+  `XPTracker: [0,1,1,1]` (this turn + the next three), lost after. "You become exhausted when this card moves to your
+  lost pile": BUILT (GHBerserker2e, ExhaustWhenLost on card 32615; proof: GHRule ExhaustWhenLost card 32615 seen in
+  game, row Berserker2-22).
   Bottom: the round icon inside the consume box = the consume's own round +1 Attack bonus (1e Vengeful Barrage bottom).
 - 16 Tireless Retribution bottom: 1e Unstoppable Destruction's `ImprovedShortRest: True` (same rule), icon
   `Positive_Tide_Rest` (also in icons.json, as 1e's CLASS_ICONS).
@@ -97,7 +98,9 @@ cards; engine behaviour was read in the decompiled `ScenarioRuleLibrary.dll` whe
 - 23 Careless Charge top: APPROXIMATION. An optional consume: gain Wound (self `CostAbility`) for +X Attack, X =
   `HexesMovedThisAction` as an override `StatIsBasedOnX`. The two conditions (moved in a straight line; not already
   wounded) are not enforced: the text tells the player (consumes take no requirements; `MoveWasStraightLine` only
-  checks a referenced previous ability). NEEDS PLUGIN for enforcement. Unclear rule settled: gaining Wound is optional
+  checks a referenced previous ability). BUILT since: the consume carries `Requirements: MoveWasStraightLine,
+  DoesntHaveNegativeCondition [Wound]` and GHBerserker2e.StraightLineFromMove points the straight-line check at the
+  action's move (row Berserker2-23 bench PASS; since 2026-11-04 each answer logs "GHRule StraightLine card 32623" (GHBerserker2e.StraightLineLogged); the refusal cases are a pending bench, needs-plugin-1104.md). Unclear rule settled: gaining Wound is optional
   (the player may skip the consume). Bottom: Retaliate 0 with `StatIsBasedOnX: CasterAdjacentEnemies`, round.
   Unverified whether X is re-read on each attack or fixed when played (bench check wanted).
 - 24 Fueled by Pain top: consume override adds a self Heal sub-ability with `BasedOn: DamageInflictedByParent`.
@@ -116,22 +119,27 @@ cards; engine behaviour was read in the decompiled `ScenarioRuleLibrary.dll` whe
   Move 1, Attack 2) plus one optional consume group offering 1, 2 or 3 more repeats, paid up front (2, 2+3, 2+3+4
   damage), each adding Move 1 + Attack 2 per repeat. Capped at 4 passes in all; the damage is taken before the extra
   moves and attacks, not between them. "Cannot be negated" is not modelled (a prevent effect could stop it).
-  NEEDS PLUGIN for an open-ended repeat.
+  BUILT since: open-ended repeat asked after each pass, damage +1 each time, unpreventable (GHBerserker2e BurningHatred
+  + GH2E_CannotPrevent; proof: GHRule BurningHatred / CannotPrevent card 32627 seen in game, rows Berserker2-25/26).
 - 28 Bathe in Blood top: `DuringActionAbilityOnDamaged` (immediate) with an AddActiveBonus Damage 1 on all enemies
   with Wound (`Targeting: All`, `TargetHasNegativeCondition: Wound`). Bottom: Pull and Muddle are their own abilities.
 
 ## Perks (perks.py)
 
 - Perk 3 "Reckless Blows": APPROXIMATION. The +1 card's "you may suffer 2 damage to add +2 Attack" can't be offered by
-  a modifier (its abilities run after the attack's damage); it is a plain +1 (AMC_Basic_P1). NEEDS PLUGIN for the choice.
+  a modifier (its abilities run after the attack's damage); it is a plain +1 (AMC_Basic_P1). BUILT since:
+  AMC_GH2E_Berserker2_Reckless_P1, the choice asked when drawn (GHBerserker2e.RecklessAsk; proof: GHRule RecklessBlows
+  "suffers 2 for +2 Attack" seen in game, row Berserker2-30).
 - Perk 7 "Blood Frenzy": new modifier AMC_GH2E_Berserker2_SelfHalfHP_T2 (x2, no shuffle as a class card, then self
   damage of half the current HP rounded down, after the attack).
 - Perk 2: new modifier AMC_GH2E_Berserker2_Heal1Self_P0 (+0 Heal 1 self; Frosthaven only has +1 and rolling ones).
 - Perk 10 "Defy Death" (2 linked boxes = Cost 2): Frosthaven's own lethal-damage-sets-HP-to-1 (Boneshaper perk 6:
   `PreventDamageSetTargetHealthTo: 1` with the `PreventAndDamageActiveBonusCaster` behaviour), one use, attacks only.
-  NEEDS PLUGIN: the "perform Attack 2 targeting the attacker" part is missing.
-- Perk 11 "Taunting Fury" (3 linked boxes = Cost 3): NEEDS PLUGIN. Purchasable, no effect yet (end-of-turn control of
-  every adjacent enemy to attack the Berserker).
+  "Perform Attack 2 targeting the attacker": BUILT (GHBerserker2e.DefyDeath; proof: GHRule DefyDeath "performs Attack 2
+  on the attacker" seen in game, row Berserker2-31).
+- Perk 11 "Taunting Fury" (3 linked boxes = Cost 3): BUILT (GHBerserker2e, GH2E_TauntingFury end-of-turn control of
+  every adjacent enemy to attack the Berserker; proof: GHRule TauntingFury with 1-2 enemies seen in game, row
+  Berserker2-32).
 - Masteries: none written (MASTERIES = []); "Kill 20 enemies with your retaliate" and "end all your turns at half HP or
   lower without exhausting" have no existing pattern (would need plugin tags like the 1e Berserker's).
 

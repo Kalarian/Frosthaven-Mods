@@ -560,6 +560,27 @@ namespace FrosthavenMods
             return true;
         }
 
+        // proof line for the straight-line requirement (Careless Charge top): one line per pack ability, round and answer
+        // (the requirement is asked many times while the UI draws)
+        private static readonly HashSet<string> s_StraightLogged = new HashSet<string>();
+
+        [HarmonyPatch(typeof(CAbilityRequirements), nameof(CAbilityRequirements.MeetsAbilityRequirements), new[] { typeof(CActor), typeof(CAbility), typeof(CVarsContext), typeof(CItem), typeof(CActiveBonus) })]
+        [HarmonyPostfix]
+        private static void StraightLineLogged(CAbilityRequirements __instance, CAbility ability, bool __result)
+        {
+            try
+            {
+                if (__instance.AbilityMovementWasStraightLine != true || ability == null) return;
+                int card = CardOf(ability);
+                if (card < 20000 || card >= 40000) return;
+                string key = $"{ScenarioManager.CurrentScenarioState?.RoundNumber ?? 0}|{card}|{ability.TargetingActor?.GetPrefabName()}|{__result}";
+                if (s_StraightLogged.Count > 500) s_StraightLogged.Clear();
+                if (!s_StraightLogged.Add(key)) return;
+                Plugin.Log.LogInfo($"GHRule StraightLine card {card} {ability.TargetingActor?.GetPrefabName() ?? "?"}: the move this action {(__result ? "was" : "was not")} a straight line (requirement {(__result ? "met" : "not met")})");
+            }
+            catch (Exception) { }
+        }
+
         // ------------------------------------------------------------------ our text
 
         private static readonly Dictionary<string, string> Strings = new Dictionary<string, string>

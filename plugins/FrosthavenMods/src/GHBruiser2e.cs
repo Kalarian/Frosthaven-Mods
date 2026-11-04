@@ -221,7 +221,10 @@ namespace FrosthavenMods
                     bool alive = Damage(e, pathDamage, me, ability);
                     if (alive) e.ApplyCondition(me, CCondition.ENegativeCondition.Wound);
                 }
-                Plugin.Log.LogInfo($"GHRule PushPathDamage card {CardOf(ability)} {Name(target)} pushed through {path.Count} hex(es): {hit.Count} enemy(ies) on its path suffer {pathDamage} and gain Wound{(hit.Count > 0 ? " (" + string.Join(", ", hit.Select(Name)) + ")" : "")}");
+                // Let Fly's push is an inline sub-ability with no card of its own (CardOf gives -9): only Let Fly carries the var
+                int pathCard = CardOf(ability);
+                if (pathCard <= 0) pathCard = LetFlyCard;
+                Plugin.Log.LogInfo($"GHRule PushPathDamage card {pathCard} {Name(target)} pushed through {path.Count} hex(es): {hit.Count} enemy(ies) on its path suffer {pathDamage} and gain Wound{(hit.Count > 0 ? " (" + string.Join(", ", hit.Select(Name)) + ")" : "")}");
             }
             // Brute Force
             // the bottom's persistent bonus only (the top's round Shield and reaction carry the same card ID)

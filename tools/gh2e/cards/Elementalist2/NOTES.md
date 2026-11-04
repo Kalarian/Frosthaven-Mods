@@ -35,8 +35,8 @@ Nothing here has been run in the game. Every shape below that Frosthaven's own c
   `PhaseManager.CurrentPhaseAction.ActionAugmentationsToConsume.Where(obj.Elements.Count > 0).Count >= 2`. Blinkblade
   Rushed to the End has a consume entry with no element. CPhaseAction.ActionAugmentationsAvailableForCurrentAbility
   checks consume Requirements. So the player clicks this bonus after toggling two element consumes; it isn't
-  automatic. If an element is untoggled afterwards, the bonus stays. **Untested**: it needs a check that the button
-  shows and refreshes after each toggle. Fallback: text only.
+  automatic. If an element is untoggled afterwards, the bonus stays. Superseded: **BUILT** automatic, no button
+  (GHElementalist2e, "GHRule TwoOrMoreConsumes"; proof: rows Elementalist2-01/-05/-11/-12, seen for 32802/32804/32826/32827).
 - **Safeguard** (Malleable Evocation top, Prismatic Barrage bottom, both on the heal target): the pack's real
   Safeguard condition since 2026-11-02 (AUTHORING.md, Safeguard; plugin GHSafeguard.cs): a Ward carrier tagged
   `GH2ESafeguard`, which the plugin turns into the Safeguard token (a status-row icon; it blocks the next negative
@@ -63,12 +63,12 @@ Nothing here has been run in the game. Every shape below that Frosthaven's own c
   (`AllTargetsAdjacentToParentTargets` + `TreatAsNonSubAbility`, the Care Package fix shape), plus infuse Air.
   **Untested.** Bottom: grant Shield 2 + Retaliate 2 for the round (Signs of the Void shape).
 - 09 Pulsing Cores: top uses the consume-Fire `AreaEffect` override (Geminate Smoldering Hatred overrides an area this
-  way) with the triangle "0,0,R|2,0,R|1,1,R". Bottom: APPROXIMATION, **NEEDS PLUGIN** for the exact rule. It is a
-  six-slot EndTurnAbility that infuses ANY element with the picker (the 1st edition Shaping the Aether shape), XP on
-  slots 2/4/6. The card restricts each turn to Fire|Ice, then Air|Earth, then Light|Dark, repeating; nothing in the
-  data can rotate the choice per slot. The card text is left as printed.
-- 11 Lingering Essence: **NEEDS PLUGIN**. "Whenever an enemy consumes an element, you may infuse that element" has no
-  active-bonus trigger in Frosthaven. Enemy consumes are only kept per monster set in
+  way) with the triangle "0,0,R|2,0,R|1,1,R". Bottom: **BUILT** as printed: a six-slot EndTurnAbility, XP on slots
+  2/4/6, whose picker the plugin limits to the slot's pair (Fire|Ice, Air|Earth, Light|Dark, repeating;
+  GHElementalist2e, "GHRule PulsingCores"; proof: row Elementalist2-06, seen for 32809).
+- 11 Lingering Essence: **BUILT** (GHElementalist2e: on a hostile monster's consume the holder is asked to infuse it,
+  "GHRule LingeringEssence"; proof: row Elementalist2-07, seen for 32811). Original note: "Whenever an enemy consumes
+  an element, you may infuse that element" has no active-bonus trigger in Frosthaven. Enemy consumes are only kept per monster set in
   ElementInfusionBoardManager.s_EnemyConsumedElements. The card is written as a persistent active bonus that does
   nothing (a Null EndRoundAbility), so it sits in the active area for the rest of the scenario as the 2e rule says (not
   lost, no slots). Plugin hook: on an enemy's consume, offer the bonus holder an infusion of that element.
@@ -151,7 +151,8 @@ rolling is a new rolling infuse-any modifier.
   Frosthaven's AMC_ConsumeInfuseWild shape.
 - "Fire, Ice, Air and Earth don't wane" (3 linked boxes, `Cost: 3`): APPROXIMATION. Frosthaven's only switch
   (`ElementsDontWane`, Tome of Elements) is all-or-nothing (GameState: strong-to-waning off for every element), so
-  Light and Dark don't wane either. **NEEDS PLUGIN** to be exact.
+  Light and Dark don't wane either. Superseded: **BUILT** exact (ElementsDontWane dropped; GHElementalist2e keeps
+  Fire/Ice/Air/Earth strong at round end, "GHRule ElementalMastery card 0"; proof: row Elementalist2-17, seen in game).
 - Masteries: left out (MASTERIES = []). Neither 2e mastery (consume 4+ elements in one turn five times; all six elements
   strong or waning at once in three scenarios) fits an existing battle-goal filter.
 

@@ -23,14 +23,16 @@ Where a mark's shape differs from the converter's default (Attack/Heal/Move with
   (`AttackType: Melee`): a ranged attack from an adjacent enemy doesn't trigger it. Approximation.
 - **10 Protective Blessing** bottom: the 1st edition's damage-negation aura, unchanged.
 - **11 Defensive Stance** bottom: Shield 1 + mandatory -1 Move as the 1st edition card. "Reduce the Pierce of all
-  attacks targeting you by 2": no Frosthaven ability, text only. **NEEDS PLUGIN.**
+  attacks targeting you by 2": BUILT (GHSunkeeper2e.cs, MiscVar GH2E_PierceReduction 2; proof: GHRule PierceReduction
+  card 33311 "Pierce 2 -> 0" seen, row Sunkeeper2-04 PASS night43).
 - **12 Daybreak** bottom: Frosthaven's Deflecting Maneuver disadvantage (`AttackersGainDisadvantage`, round) without its
   AutoTrigger (standard confirm). Top consume Dark: +1 Attack, Muddle, infuse Light, XP 1 as the 1st edition card.
 - **13 Sanctify** top: a persistent attack aura on allies within range 2 (Birds In a Tempest aura shape) with three use
-  slots. "+2 Attack instead if they have Ward" needs a per-attacker check: everyone gets +1. **NEEDS PLUGIN** (Ward
-  part). Unverified: that an aura's XPTracker advances on each ally's attack.
+  slots. "+2 Attack instead if they have Ward": BUILT (GHSunkeeper2e.cs, MiscVar GH2E_WardBonus 1; proof: GHRule
+  SanctifyWard card 33313 seen 14x, row Sunkeeper2-05 PASS night43). Unverified: that an aura's XPTracker advances on each ally's attack.
 - **14 Beacon of Light** top: "your next three single-target heals also target all allies within range 2 of the primary
-  target". **NEEDS PLUGIN.** Approximation: Frosthaven's use-limited heal override (Gemstone Resonance's
+  target". BUILT (GHSunkeeper2e.cs HealSplash, marker GH2E_HealSplash 2, three slots; proof: GHRule HealSplash card
+  33314 seen, row Sunkeeper2-06 PASS night26). Superseded first approximation: Frosthaven's use-limited heal override (Gemstone Resonance's
   `OverrideAbility` on `[Heal]`, Death Spiral's XPTracker) adding +2 targets to your next three heal abilities, aimed
   from you inside the heal's own range; it also counts heals from items/perks and multi-target heals. Unverified whether
   the override's `Target: 2` adds or sets.
@@ -86,8 +88,8 @@ Where a mark's shape differs from the converter's default (Attack/Heal/Move with
   TriggerOnCaster, OncePerRound), one bonus for the round Shield 1 and one for the round Retaliate 1. Bench that it
   fires only for your own door and not at the scenario start.
 - 10 Restful Dawn: the Elementalist's long-rest infusion, Light only; "may" is automatic.
-- 11 Shielding Light (linked): text only. The plugin answers the 1st edition's (perk ID Sunkeeper10); this one is
-  `Sunkeeper211`.
+- 11 Shielding Light (linked): BUILT (GHPerks.cs handles `Sunkeeper211` as well as the 1st edition's Sunkeeper10;
+  proof: GHRule ShieldingLight by Sunkeeper2 seen, row Sunkeeper2-18 PASS night27).
 - Masteries: Child of the Sun uses the plugin's `FrosthavenMods_ElementEveryTurn` (as the 1st edition crossover).
   "Deal 8 or more damage with an attack 3 or more times" uses the plugin's `FrosthavenMods_AttackActionsWithDamage`
   (Value 3, Amount 8), which counts 3 *different* attack actions: approximation.
@@ -95,7 +97,8 @@ Where a mark's shape differs from the converter's default (Attack/Heal/Move with
 ## Shared changes wanted
 
 - **GHPerks.cs**: Shielding Light for perk ID `Sunkeeper211` (the 2e class), as for `Sunkeeper10`.
-- **Plugin (NEEDS PLUGIN rules)**: Pierce reduction (Defensive Stance); per-attacker Ward check for +2 (Sanctify);
+- **Plugin rules, all BUILT 2026-11-02 in GHSunkeeper2e.cs (proof lines PierceReduction / SanctifyWard / HealSplash
+  seen in game)**: Pierce reduction (Defensive Stance); per-attacker Ward check for +2 (Sanctify);
   heal splash to allies within range 2 of the primary target (Beacon of Light). (Done 2026-11-02: Divine Intervention's
   rewrite is data; Scales of Justice is GHModifierRewrites.cs; Second Wind's recover runs through GHModifierAbilities.cs.)
 - **GHMasteries.cs**: a per-attack damage tag (any N attacks dealing X+), for the second mastery.
@@ -107,7 +110,9 @@ Where a mark's shape differs from the converter's default (Attack/Heal/Move with
 `GH2E_SKIP_RULECHECK_BUILD=1 python tools/gh2e/check.py Sunkeeper2`: **CHECK PASSED Sunkeeper2** (30 of 30 cards,
 packcheck 0 problems / 0 warnings, rulecheck 45 ok, no gh_port warnings, no missing text keys).
 - Perk Second Wind: modifier rewritten, `AMC_GH2E_Sunkeeper2_Recover1_M1` is now -1 with a top-level Choose (Frosthaven's AMC_PushOrPull2_R) whose one option is the RecoverDiscardedCards 1 (level 1, you or an adjacent ally); skipping the Choose is the printed "may" (a RecoverDiscardedCards ability on a modifier card stops the game when drawn; a Choose's option runs as an ordinary ability). Help text GH2E_Sunkeeper2_RECOVER_HELP. Bench it.
-- 2026-11-01: the perk modifiers built on a Choose inside a modifier card are plain Frosthaven cards for now (NEEDS PLUGIN): Sedation's self-Disarm option stopped the game ('Invalid targeting type', 2e rerun 10:47), and the same untested shape was in every Choose modifier. Each perk now gives only its number, never worse than not taking it.
+- 2026-11-01 (superseded: BUILT 2026-11-02, Second Wind's recover runs through GHModifierAbilities.cs; proof: GHRule
+  ModifierAbility AMC_GH2E_Sunkeeper2_Recover1_M1 seen 9x, row Sunkeeper2-16 PASS night27): the perk modifiers built on
+  a Choose inside a modifier card were plain Frosthaven cards: Sedation's self-Disarm option stopped the game ('Invalid targeting type', 2e rerun 10:47), and the same untested shape was in every Choose modifier. Each perk now gives only its number, never worse than not taking it.
 - 21 Arresting March top: the consume's Null placeholder now comes before the grant (after it, switching Light on stopped the game: RefreshConsumeBar NullReference, 2026-11-01 12:34). The heal now happens before the ally's attack.
 
 ## 2026-11-02: modifier abilities and Safeguard

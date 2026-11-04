@@ -75,8 +75,9 @@ gave most shapes. Layouts are plain Gloomhaven style (gh_layout redraws them). E
   tokens" is text; the engine credits a summon's loot to its summoner (TEST).
 - 07 Disorienting Roar top: Muddle all within 2 of the Bear, then a round -1 Attack aura (`AuraFilter [Enemy]`, range 2)
   on the Bear, applying only to a muddled attacker (AttackEffect `BasedOnVarsCondition` -1 with the holder's Muddle
-  test, Deepwraith Crippling Terror); it follows the Bear. **Untested** enemy
-  BuffAttack aura from a commanded ability (fallback: text only). Bottom: invocation Move 3, Jump.
+  test, Deepwraith Crippling Terror); it follows the Bear. NOT NEEDED as a plugin: data does it (row Wildfury-02
+  bench PASS; the -1 on a muddled enemy's attack has no GHRule line, so a targeted bench is requested to see it).
+  Bottom: invocation Move 3, Jump.
 - 09 Spirit Swap top: the teleport is the Wildfury's own `Teleport2: 99` limited to hexes adjacent to the Bear
   (`MiscVars IsValidTeleportTile: Bear.GetDistanceTo(tile) == 1`, `Bear` from `AllHeroSummons.Find(obj.Class.ID ==
   "WildfuryBearID")`: HIVE Recall's / Infuser Formless Bladestorm's / Boneshaper's expressions combined), between the
@@ -132,8 +133,9 @@ All 10 perks from the "Vermling Wildfury" sheet, 18 checks; names made up in the
   crashed when the Bear drew the card).
 - 5 "Primal Call": new `AMC_GH2E_Wildfury_AirEarth_P1` (+1, Air or Earth picker; AMC_FireAir_P1 shape).
 - 6 "Bowl Over": new `AMC_GH2E_Wildfury_Push2_P2` (+2 Push 2).
-- 7 "Warded Path": **APPROXIMATION / NEEDS PLUGIN.** Ignore scenario effects + a plain +1; the card's "Safeguard,
-  target 1 ally" is left out (no attack-modifier shape places a bonus on another figure).
+- 7 "Warded Path": **BUILT** (superseded, see 2026-11-02 below): `AMC_GH2E_Wildfury_P1_Safeguard`, +1 and Safeguard on
+  one ally (GHModifierAbilities + GHSafeguard; proof: GHRule Safeguard "gains Safeguard (from ASafeguard)" seen on the
+  Bear and the Berserker, row Wildfury-17).
 - 8 "Thick Hide": the plugin (ThickHide) turns a 2x an enemy draws attacking the Bear into +0 (perk Wildfury08).
 - 9 "Call of the Wild": once each scenario toggle commanding the Bear Move 4 (ControlActor on the Bear; `TargetType:
   [Companion]`). The rider: the move is marked `GHCallOfTheWild` and carries a Teleport sub-ability (Spirit Swap top's,

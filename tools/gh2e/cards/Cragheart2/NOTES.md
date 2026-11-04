@@ -52,9 +52,10 @@ Meteor's consume text, now `GH2E_Cragheart2_25_T`).
 - 17 Clear the Way bottom: obstacles and traps on the path are destroyed (1st
   edition shape), then terrain on the path (DestroyTerrain + plugin GHCragheart2e PathTerrain). Top: 1st edition merged move-obstacle attack.
 - 18 Blunt Force: consume gives Ward (Xipe: Retaliate, in a block that didn't parse); top lost.
-- 19 Rock Slide bottom: APPROXIMATION / NEEDS PLUGIN for exactness: the 1st edition Rocky End merged destroy-attack:
-  obstacles within range 2 of YOU are destroyed (card: of the designated enemy), Attack X = 2 x destroyed, range 4,
-  Immobilize, on an enemy you pick. Top: no XP (Xipe had 1), Muddle added as its own sub-ability.
+- 19 Rock Slide bottom: BUILT (re-audit Cragheart2-02): BDesignate picks the enemy within 4; the destroy's hexes are
+  measured from the designated enemy (MiscVars GH2E_DestroyAroundDesignated, GHCragheart2e); Attack X = 2 x destroyed
+  on the designated enemy, Immobilize. Proof: GHRule DestroyAroundDesignated card 32119 seen in game, row
+  Cragheart2-02 bench PASS. Top: no XP (Xipe had 1), Muddle added as its own sub-ability.
 - 20 Kinetic Assault: bottom Ward [diamond+] self (Xipe: Shield 1), Retaliate 3 range 3 round; top adjacency damage.
 - 21 Solidify: the 1st edition Unstable Upheaval bottom (Shield + UseParentTiles damage), one ally within 3.
 - 22 Stone Pummel bottom: the 1st edition persistent destroy-for-+2 bonus without a use track; the destroy is marked
@@ -119,7 +120,7 @@ one melee attack ability).
 
 `GH2E_SKIP_RULECHECK_BUILD=1 python tools/gh2e/check.py Cragheart2`: CHECK PASSED (30 of 30 cards, packcheck 0
 problems 0 warnings, rulecheck 42 ok, no missing text keys, no gh_port warnings).
-- Perk Rock Spray: the obstacle modifier crashed the game when drawn (a modifier card can't run Create: error screen in the 2e pass, 2026-11-01). Now Frosthaven's rolling +1 (AMC_P1_R); the obstacle is NEEDS PLUGIN.
+- Perk Rock Spray: the obstacle modifier crashed the game when drawn (a modifier card can't run Create: error screen in the 2e pass, 2026-11-01). Now Frosthaven's rolling +1 (AMC_P1_R); the obstacle was open. Superseded 2026-11-02 (below): BUILT, GHModifierAbilities runs the Create after the attack (proof: GHRule ModifierAbility "AMC_GH2E_Cragheart2_Obstacle_P1_R Create" seen in game, row Cragheart2-10).
 
 ## 2026-11-02: modifier abilities and Safeguard
 
