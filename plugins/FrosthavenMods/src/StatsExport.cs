@@ -36,7 +36,7 @@ namespace FrosthavenMods
     [HarmonyPatch]
     internal static class StatsExport
     {
-        private const int Format = 2;   // 2: public fields too (melee, shields, poison, avoided damage...); 1 had properties only
+        private const int Format = 3;   // 3: rows the game misses, marked AddedByMod (StatsExtra); 2: public fields too (melee, shields, poison, avoided damage...); 1 had properties only
         private static bool On => ModRules.IsOn(ModRules.BattleStats);
 
         private static JObject _staged;
@@ -55,6 +55,7 @@ namespace FrosthavenMods
             if (!On || (result != EResult.Win && result != EResult.Lose && result != EResult.Resign)) return;
             try
             {
+                StatsExtra.Flush();   // the last turn's draws on hits that did no damage (nothing is in flight now)
                 _staged = Record(result.ToString(), inProgress: false);
                 _stagedOutcome = result.ToString();
                 _stagedState = ScenarioManager.CurrentScenarioState;
@@ -209,6 +210,18 @@ namespace FrosthavenMods
                 actors[kv.Key] = Events(kv.Value);
             if (stats.m_HeroSummonStats != null) actors["_summons"] = Events(stats.m_HeroSummonStats);
             if (stats.m_MonsterStats != null) actors["_monsters"] = Events(stats.m_MonsterStats);
+            // rows the game's stats miss (StatsExtra: draws on hits that did no damage, controlled figures' hits credited
+            // to the controlling hero), each marked AddedByMod; the game's own rows above are unchanged
+            int added = 0;
+            foreach ((string to, string list, JObject row) in StatsExtra.RowsOf(stats))
+            {
+                if (string.IsNullOrEmpty(to) || string.IsNullOrEmpty(list)) continue;
+                if (!(actors[to] is JObject a)) actors[to] = a = new JObject();
+                if (!(a[list] is JArray arr)) a[list] = arr = new JArray();
+                arr.Add(row);
+                added++;
+            }
+            if (added > 0) rec["addedByMod"] = added;
             rec["actors"] = actors;
             return rec;
         }
@@ -250,7 +263,7 @@ namespace FrosthavenMods
 
         /// <summary>An event's plain values: its public properties and public fields (some records keep values such as
         /// IsMelee, Shielded and PoisonDamage as fields).</summary>
-        private static JObject Flatten(object item, int depth)
+        internal static JObject Flatten(object item, int depth)
         {
             var j = new JObject();
             Type type = item.GetType();

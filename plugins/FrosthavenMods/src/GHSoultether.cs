@@ -207,6 +207,7 @@ namespace FrosthavenMods
                 // (DelayedDropSMB skips an actor with NoGoldDrop, as CAbilityCapture / CAbilityKill set it)
                 e.NoGoldDrop = true;
                 owner.GainLoot(endOfScenario: false, incLootTokenCount: true);
+                GHMoneyTokens.LootedEvent(owner);   // the Loot stat row a looted token gets (the token never lay in the hex)
                 GHMoneyTokens.ShowReward(owner);   // stack + Looting message: a stacked-only reward hangs the scenario's end
                 Rule("CovetousImp", 33519, $"the Covetous Imp killed {GHPlague.NameOf(e)}: {GHPlague.NameOf(owner)} gains its money token directly (one loot-deck draw; no token dropped in the hex)");
             }

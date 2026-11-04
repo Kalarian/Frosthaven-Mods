@@ -294,8 +294,16 @@ namespace FrosthavenMods
                     LastTarget[__instance.ID] = (target, n, target.ArrayIndex);
                 }
                 int printed = __instance.Strength;
-                summary.AttackAbilityWithOverrides.Strength += printed * (n - 1);
-                Plugin.Log.LogInfo($"GHRule PerPlague card {GHPlague.CardOf(__instance)} {GHPlague.NameOf(target)} has {n} Plague: damage {printed} x {n} = {summary.AttackAbilityWithOverrides.Strength}");
+                CAbility dmg = summary.AttackAbilityWithOverrides;
+                dmg.Strength += printed * (n - 1);
+                // the damage dealt is NOT Strength: GameState.ActorBeenDamaged replaces the strength it is handed with
+                // LastTargetSummary.CalcExpressionString(...), which starts from AttackAbilityWithOverrides.ModifiedStrength()
+                // (CAttackSummary.TargetSummary.CalcExpressionString(int shield, ...)). Setting only Strength logged
+                // "1 x 2 = 2" while the target took 1 (long play 6, 2026-11-04). The modified strength gets the same
+                // extra (any damage buff already in it is kept, added once).
+                dmg.SetModifiedStrength(Math.Max(0, dmg.ModifiedStrength() + printed * (n - 1)));
+                int dealt = summary.CalcExpressionString(calcPostShieldScalars: true, calcShield: true);
+                Plugin.Log.LogInfo($"GHRule PerPlague card {GHPlague.CardOf(__instance)} {GHPlague.NameOf(target)} has {n} Plague: damage {printed} x {n} = {dmg.Strength} (applied {dealt})");
             }
             catch (Exception e) { if (GHClasses.Reported.Add("GHPerPlague (damage)")) Plugin.Log.LogError("GHPerPlague (damage): " + e); }
         }
@@ -541,10 +549,13 @@ namespace FrosthavenMods
     [HarmonyPatch]
     internal static class GHWiltAndWither
     {
+        [ThreadStatic] private static (CActor actor, int before, int after)? s_Doubled;
+
         [HarmonyPatch(typeof(CActor), nameof(CActor.Damaged))]
         [HarmonyPrefix]
         private static void Doubling(CActor __instance, ref int strength, CAbility damagingAbility)
         {
+            s_Doubled = null;
             try
             {
                 if (strength <= 0 || __instance is CPlayerActor || __instance.GetCharacterResourceAmount(GHPlague.Plague) <= 0) return;
@@ -555,20 +566,37 @@ namespace FrosthavenMods
                 if (bonus == null) return;
                 int before = strength;
                 strength *= 2;
-                // GameState.ActorBeenDamaged counted the undoubled damage before this call: the damage the ability dealt
-                // (DamageInflictedByAbility: Xorn's Embrace's "Heal X, X = damage dealt") and the action's/turn's damage
-                // (FinishActorDamaged adds min(health, damage) afterwards) get the doubled half too
+                // GameState.ActorBeenDamaged counted the undoubled damage before this call as the damage the ability
+                // dealt (DamageInflictedByAbility: Xorn's Embrace's "Heal X, X = damage dealt"): add the doubled half
                 if (damagingAbility != null)
                 {
                     damagingAbility.DamageInflictedByAbility += before;
                     damagingAbility.DamageInflictedByAbilityOnLastTarget += before;
                 }
-                int health = __instance.Health;
-                int extra = Math.Max(0, Math.Min(health, strength) - Math.Min(health, before));
-                if (extra > 0) GameState.UpdateDamageInflictedThisTurn(extra, damagingAbility?.AbilityType ?? CAbility.EAbilityType.None);
+                // ActorBeenDamaged then builds its DamageData from its own (undoubled) local: the damage event the stats
+                // read (SEventActorDamaged, min(health before, DamageSourceStrength)) and the turn's damage
+                // (UpdateDamageInflictedThisTurn) come from it. DoubledData puts the doubled value in it.
+                s_Doubled = (__instance, before, strength);
                 Plugin.Log.LogInfo($"GHRule WiltAndWither card {bonus.BaseCard?.ID ?? 0} {GHPlague.NameOf(__instance)} has Plague: damage {before} doubled to {strength} (damage dealt counted {strength})");
             }
             catch (Exception e) { if (GHClasses.Reported.Add("GHWiltAndWither")) Plugin.Log.LogError("GHWiltAndWither: " + e); }
+        }
+
+        /// <summary>The DamageData GameState.ActorBeenDamaged builds right after CActor.Damaged gets the doubled damage
+        /// (it carries the strength into the damage event, the turn's damage and the prevent/avoid checks).</summary>
+        [HarmonyPatch(typeof(GameState.DamageData), MethodType.Constructor, new[] {
+            typeof(CActor), typeof(int), typeof(int), typeof(int), typeof(CActor), typeof(CAbility), typeof(CAbility.EAbilityType),
+            typeof(CActor.ECauseOfDamage), typeof(bool), typeof(bool), typeof(bool), typeof(bool), typeof(bool), typeof(bool),
+            typeof(List<PositiveConditionPair>), typeof(int) })]
+        [HarmonyPrefix]
+        private static void DoubledData(CActor actorDamaged, ref int damageSourceStrength, ref int damageSourceStrengthBeforeWardBrittle)
+        {
+            var d = s_Doubled;
+            if (d == null) return;
+            s_Doubled = null;
+            if (!ReferenceEquals(d.Value.actor, actorDamaged) || damageSourceStrength != d.Value.before) return;
+            damageSourceStrength = d.Value.after;
+            if (damageSourceStrengthBeforeWardBrittle > 0) damageSourceStrengthBeforeWardBrittle *= 2;
         }
     }
 
