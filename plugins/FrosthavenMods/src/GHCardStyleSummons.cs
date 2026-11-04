@@ -38,6 +38,10 @@ namespace FrosthavenMods
         // the name 16, the stats 18, an icon special 24, a text special 16 (down to 5 in the third cell, 13 under the row).
         // They are card sizes: in the block (whose units are card pixels) each is divided by the block's scale (set as
         // stored, they drew at the block's 63%: the 2026-11-04 capture)
+        // Frosthaven's figure in the 115 x 127 mask (tools/summon_portrait_check.py over 11 of its summon cards: median
+        // height 0.85, top 0.094; centred between the frame's 7 px outline band and its slanted edge at 80% of the width):
+        // for a portrait with no pack file (the pack's files have it built in)
+        private const float FigureHeight = 0.85f, FigureTop = 0.094f, FigureInset = 7f, FigureSlant = 0.80f;
         private const float SummonTitleText = 16f, SummonValueText = 18f, SummonIconText = 24f, SummonSpecialText = 16f,
             SummonCellMin = 5f, SummonLineMin = 13f;
 
@@ -198,25 +202,28 @@ namespace FrosthavenMods
             }
             if (block.transform.Find("SummonIconTittle/Status") is Transform status) status.gameObject.SetActive(false);
 
-            // the picture, covering the angled mask, top aligned (Gloomhaven's portraits are 94x118: faces near the top)
+            // the picture: a pack portrait is the mask itself (tools/gh_summon_art.py placed the portrait in it as
+            // Frosthaven places its figures, measured by tools/summon_portrait_check.py), so it fills the mask; the game's
+            // own portrait (no pack file) gets the same measured box. Before: the portrait covered the mask and ran out of
+            // it, a zoomed head (the user, 2026-11-04)
             if (block.transform.Find("Summon/SummonIcon/Mask/Icon")?.GetComponent<Image>() is Image pic && pic.transform.parent is RectTransform mask)
             {
-                Sprite portrait = SummonPortrait(data);
+                Sprite portrait = SummonPortrait(data, out bool composed);
                 pic.gameObject.SetActive(portrait != null);
                 if (portrait != null)
                 {
                     pic.sprite = portrait;
                     pic.preserveAspect = false;
                     pic.color = Color.white;
+                    Box(mask, 0f, 0f, 115f, SummonRow);
                     var prt = pic.rectTransform;
                     prt.localScale = Vector3.one;
-                    prt.anchorMin = prt.anchorMax = prt.pivot = new Vector2(0.5f, 0.5f);
-                    Box(mask, 0f, 0f, 115f, SummonRow);
-                    float mw = 115f, mh = SummonRow;
-                    float aspect = portrait.rect.width / Mathf.Max(1f, portrait.rect.height);
-                    float w = Mathf.Max(mw, mh * aspect), h = w / aspect;
-                    prt.sizeDelta = new Vector2(w, h);
-                    prt.anchoredPosition = new Vector2(0f, -(h - mh) / 2f);
+                    if (composed) Box(pic.transform, 0f, 0f, 115f, SummonRow);
+                    else
+                    {
+                        float h = FigureHeight * SummonRow, w = h * portrait.rect.width / Mathf.Max(1f, portrait.rect.height);
+                        Box(pic.transform, (FigureInset + FigureSlant * 115f) / 2f - w / 2f, FigureTop * SummonRow, w, h);
+                    }
                 }
             }
 
@@ -410,11 +417,16 @@ namespace FrosthavenMods
 
         /// <summary>The summon's picture: its Gloomhaven portrait (art\summons\&lt;Model&gt;.png in a pack), else the game's
         /// own summon portrait (what its initiative token shows).</summary>
-        private static Sprite SummonPortrait(HeroSummonYMLData data)
+        private static readonly HashSet<string> ComposedPortraits = new HashSet<string>();
+
+        private static Sprite SummonPortrait(HeroSummonYMLData data) => SummonPortrait(data, out _);
+
+        private static Sprite SummonPortrait(HeroSummonYMLData data, out bool composed)
         {
+            composed = false;
             if (data == null) return null;
             string key = data.Model ?? data.ID ?? "";
-            if (SummonPortraits.TryGetValue(key, out Sprite cached)) return cached;
+            if (SummonPortraits.TryGetValue(key, out Sprite cached)) { composed = ComposedPortraits.Contains(key); return cached; }
             Sprite sprite = null;
             if (!string.IsNullOrEmpty(data.Model))
                 foreach (GHClasses.Pack pack in GHClasses.Packs)
@@ -422,7 +434,7 @@ namespace FrosthavenMods
                     string dir = Path.Combine(pack.Folder, "art", "summons");
                     if (!File.Exists(Path.Combine(dir, data.Model + ".png"))) continue;
                     sprite = GHClasses.Picture(dir, data.Model, null);
-                    if (sprite != null) break;
+                    if (sprite != null) { ComposedPortraits.Add(key); composed = true; break; }
                 }
             if (sprite == null)
                 try { sprite = UIInfoTools.GetSummonPortrait(data.ID, data.Model, out _); } catch (Exception) { }
