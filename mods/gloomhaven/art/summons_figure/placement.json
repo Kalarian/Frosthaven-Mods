@@ -7,97 +7,97 @@
  "models": {
   "BattleBoar": {
    "window": [
-    320,
-    285,
-    673,
-    779
+    327,
+    327,
+    659,
+    775
    ],
    "bust": false,
    "gain": 1.0,
-   "left": 0.095,
+   "left": 0.082,
    "top": 0.094,
-   "width": 0.671,
+   "width": 0.696,
    "height": 0.85
   },
   "Battlebot": {
    "window": [
-    190,
-    312,
-    805,
-    785
-   ],
-   "bust": false,
-   "gain": 0.81,
-   "left": 0.061,
-   "top": 0.43,
-   "width": 0.739,
-   "height": 0.515
-  },
-  "BeastTyrantBear": {
-   "window": [
-    273,
-    269,
-    668,
-    756
+    381,
+    345,
+    614,
+    633
    ],
    "bust": false,
    "gain": 1.0,
    "left": 0.061,
-   "top": 0.12,
+   "top": 0.118,
    "width": 0.739,
-   "height": 0.825
+   "height": 0.827
+  },
+  "BeastTyrantBear": {
+   "window": [
+    283,
+    276,
+    670,
+    754
+   ],
+   "bust": false,
+   "gain": 1.0,
+   "left": 0.061,
+   "top": 0.118,
+   "width": 0.739,
+   "height": 0.827
   },
   "BlackUnicorn": {
    "window": [
-    416,
-    305,
-    600,
-    811
+    426,
+    319,
+    579,
+    808
    ],
-   "bust": false,
+   "bust": true,
    "gain": 1.4,
-   "left": 0.26,
+   "left": 0.24,
    "top": 0.094,
-   "width": 0.342,
-   "height": 0.85
+   "width": 0.38,
+   "height": 0.906
   },
   "BurningAvatar": {
    "window": [
-    380,
-    139,
-    609,
-    421
+    431,
+    150,
+    582,
+    400
    ],
    "bust": true,
-   "gain": 0.8,
-   "left": 0.061,
+   "gain": 1.0,
+   "left": 0.128,
    "top": 0.094,
-   "width": 0.739,
-   "height": 0.824
+   "width": 0.604,
+   "height": 0.906
   },
   "Decoy": {
    "window": [
-    358,
-    142,
-    638,
-    487
+    366,
+    148,
+    631,
+    475
    ],
    "bust": true,
-   "gain": 0.8,
+   "gain": 1.0,
    "left": 0.061,
    "top": 0.094,
    "width": 0.739,
-   "height": 0.825
+   "height": 0.826
   },
   "Doppelganger": {
    "window": [
-    397,
-    117,
-    613,
-    383
+    399,
+    120,
+    611,
+    381
    ],
    "bust": true,
-   "gain": 0.8,
+   "gain": 1.0,
    "left": 0.061,
    "top": 0.094,
    "width": 0.739,
@@ -105,24 +105,10 @@
   },
   "GiantBat": {
    "window": [
-    405,
-    480,
-    559,
-    670
-   ],
-   "bust": false,
-   "gain": 1.0,
-   "left": 0.061,
-   "top": 0.119,
-   "width": 0.739,
-   "height": 0.826
-  },
-  "GiantRat": {
-   "window": [
-    321,
-    423,
-    532,
-    683
+    431,
+    485,
+    534,
+    612
    ],
    "bust": false,
    "gain": 1.0,
@@ -131,57 +117,71 @@
    "width": 0.739,
    "height": 0.825
   },
-  "GiantToad": {
+  "GiantRat": {
    "window": [
-    266,
-    277,
-    699,
-    810
+    344,
+    438,
+    509,
+    642
    ],
    "bust": false,
-   "gain": 1.5,
+   "gain": 1.0,
    "left": 0.061,
-   "top": 0.121,
+   "top": 0.117,
    "width": 0.739,
-   "height": 0.824
+   "height": 0.827
+  },
+  "GiantToad": {
+   "window": [
+    291,
+    280,
+    673,
+    751
+   ],
+   "bust": false,
+   "gain": 1.49,
+   "left": 0.061,
+   "top": 0.12,
+   "width": 0.739,
+   "height": 0.825
   },
   "GreenAdder": {
    "window": [
-    298,
-    405,
-    558,
-    726
+    307,
+    429,
+    523,
+    724
    ],
    "bust": false,
    "gain": 1.0,
-   "left": 0.061,
-   "top": 0.119,
-   "width": 0.739,
-   "height": 0.826
+   "left": 0.087,
+   "top": 0.094,
+   "width": 0.688,
+   "height": 0.85
   },
   "HealingSprite": {
    "window": [
-    324,
-    214,
-    575,
-    523
+    351,
+    238,
+    496,
+    475
    ],
    "bust": true,
    "gain": 1.0,
-   "left": 0.061,
+   "left": 0.125,
    "top": 0.094,
-   "width": 0.739,
-   "height": 0.824
+   "width": 0.612,
+   "height": 0.906
   },
   "IronBeast": {
    "window": [
-    301,
-    304,
-    678,
-    769
+    305,
+    335,
+    639,
+    747
    ],
    "bust": false,
-   "gain": 1.45,
+   "gain": 1.47,
    "left": 0.061,
    "top": 0.119,
    "width": 0.739,
@@ -189,136 +189,136 @@
   },
   "Killbot": {
    "window": [
-    193,
-    309,
-    767,
-    827
-   ],
-   "bust": false,
-   "gain": 1.0,
-   "left": 0.061,
-   "top": 0.341,
-   "width": 0.739,
-   "height": 0.604
-  },
-  "LavaGolem": {
-   "window": [
-    415,
-    178,
-    598,
-    404
-   ],
-   "bust": true,
-   "gain": 0.8,
-   "left": 0.061,
-   "top": 0.094,
-   "width": 0.739,
-   "height": 0.827
-  },
-  "LivingBomb": {
-   "window": [
-    260,
-    240,
-    714,
-    832
-   ],
-   "bust": false,
-   "gain": 1.0,
-   "left": 0.07,
-   "top": 0.094,
-   "width": 0.72,
-   "height": 0.85
-  },
-  "ManaSphere": {
-   "window": [
-    183,
-    219,
-    802,
-    823
-   ],
-   "bust": false,
-   "gain": 0.8,
-   "left": 0.061,
-   "top": 0.292,
-   "width": 0.739,
-   "height": 0.653
-  },
-  "Monolith": {
-   "window": [
-    309,
-    119,
-    682,
-    949
-   ],
-   "bust": false,
-   "gain": 1.0,
-   "left": 0.219,
-   "top": 0.094,
-   "width": 0.422,
-   "height": 0.85
-  },
-  "MysticAlly": {
-   "window": [
-    377,
-    138,
-    609,
-    423
-   ],
-   "bust": true,
-   "gain": 1.0,
-   "left": 0.061,
-   "top": 0.094,
-   "width": 0.739,
-   "height": 0.822
-  },
-  "NailSphere": {
-   "window": [
-    239,
-    240,
-    773,
-    775
-   ],
-   "bust": false,
-   "gain": 0.8,
-   "left": 0.061,
-   "top": 0.274,
-   "width": 0.739,
-   "height": 0.671
-  },
-  "PlagueRat": {
-   "window": [
-    264,
-    288,
-    583,
+    413,
+    389,
+    650,
     681
    ],
    "bust": false,
-   "gain": 0.8,
+   "gain": 1.0,
    "left": 0.061,
    "top": 0.12,
    "width": 0.739,
    "height": 0.825
   },
-  "RatKing": {
+  "LavaGolem": {
    "window": [
-    323,
-    414,
-    543,
-    685
+    416,
+    184,
+    598,
+    408
+   ],
+   "bust": true,
+   "gain": 1.0,
+   "left": 0.061,
+   "top": 0.094,
+   "width": 0.739,
+   "height": 0.824
+  },
+  "LivingBomb": {
+   "window": [
+    293,
+    292,
+    684,
+    776
+   ],
+   "bust": false,
+   "gain": 1.0,
+   "left": 0.061,
+   "top": 0.116,
+   "width": 0.739,
+   "height": 0.828
+  },
+  "ManaSphere": {
+   "window": [
+    250,
+    221,
+    735,
+    819
    ],
    "bust": false,
    "gain": 1.0,
    "left": 0.061,
    "top": 0.12,
    "width": 0.739,
+   "height": 0.825
+  },
+  "Monolith": {
+   "window": [
+    311,
+    340,
+    672,
+    944
+   ],
+   "bust": false,
+   "gain": 1.0,
+   "left": 0.15,
+   "top": 0.094,
+   "width": 0.561,
+   "height": 0.85
+  },
+  "MysticAlly": {
+   "window": [
+    432,
+    151,
+    577,
+    400
+   ],
+   "bust": true,
+   "gain": 1.0,
+   "left": 0.139,
+   "top": 0.094,
+   "width": 0.582,
+   "height": 0.906
+  },
+  "NailSphere": {
+   "window": [
+    396,
+    373,
+    608,
+    634
+   ],
+   "bust": false,
+   "gain": 1.0,
+   "left": 0.061,
+   "top": 0.121,
+   "width": 0.739,
    "height": 0.824
+  },
+  "PlagueRat": {
+   "window": [
+    343,
+    437,
+    503,
+    635
+   ],
+   "bust": false,
+   "gain": 1.0,
+   "left": 0.061,
+   "top": 0.117,
+   "width": 0.739,
+   "height": 0.828
+  },
+  "RatKing": {
+   "window": [
+    346,
+    435,
+    520,
+    650
+   ],
+   "bust": false,
+   "gain": 1.29,
+   "left": 0.061,
+   "top": 0.118,
+   "width": 0.739,
+   "height": 0.827
   },
   "RedFalcon": {
    "window": [
-    404,
-    446,
-    566,
-    646
+    440,
+    472,
+    538,
+    593
    ],
    "bust": false,
    "gain": 1.0,
@@ -329,66 +329,52 @@
   },
   "RockColossus": {
    "window": [
-    277,
-    260,
-    688,
-    767
+    278,
+    262,
+    686,
+    765
    ],
    "bust": false,
    "gain": 1.0,
+   "left": 0.061,
+   "top": 0.12,
+   "width": 0.739,
+   "height": 0.825
+  },
+  "ShadowWolf": {
+   "window": [
+    292,
+    334,
+    633,
+    755
+   ],
+   "bust": false,
+   "gain": 1.43,
    "left": 0.061,
    "top": 0.119,
    "width": 0.739,
    "height": 0.826
   },
-  "ShadowWolf": {
-   "window": [
-    259,
-    326,
-    607,
-    756
-   ],
-   "bust": false,
-   "gain": 1.44,
-   "left": 0.061,
-   "top": 0.118,
-   "width": 0.739,
-   "height": 0.827
-  },
   "SlimeSpirit": {
    "window": [
-    253,
-    241,
-    719,
-    733
+    293,
+    264,
+    695,
+    723
    ],
    "bust": false,
-   "gain": 1.58,
+   "gain": 1.59,
    "left": 0.061,
-   "top": 0.238,
+   "top": 0.181,
    "width": 0.739,
-   "height": 0.707
-  },
-  "SpiritBanner": {
-   "window": [
-    330,
-    70,
-    727,
-    934
-   ],
-   "bust": false,
-   "gain": 1.0,
-   "left": 0.215,
-   "top": 0.094,
-   "width": 0.432,
-   "height": 0.85
+   "height": 0.764
   },
   "SpittingCobra": {
    "window": [
-    284,
-    396,
-    572,
-    751
+    303,
+    440,
+    553,
+    748
    ],
    "bust": false,
    "gain": 1.0,
@@ -399,94 +385,10 @@
   },
   "SwampLizard": {
    "window": [
-    285,
-    391,
-    569,
-    741
-   ],
-   "bust": false,
-   "gain": 1.0,
-   "left": 0.061,
-   "top": 0.12,
-   "width": 0.739,
-   "height": 0.825
-  },
-  "TatteredWolf": {
-   "window": [
-    254,
-    326,
-    605,
-    759
-   ],
-   "bust": false,
-   "gain": 0.81,
-   "left": 0.061,
-   "top": 0.119,
-   "width": 0.739,
-   "height": 0.826
-  },
-  "ThornShooter": {
-   "window": [
-    257,
-    197,
-    752,
-    891
-   ],
-   "bust": false,
-   "gain": 1.75,
-   "left": 0.096,
-   "top": 0.094,
-   "width": 0.67,
-   "height": 0.85
-  },
-  "ViciousJackal": {
-   "window": [
-    294,
-    321,
-    646,
-    755
-   ],
-   "bust": false,
-   "gain": 1.0,
-   "left": 0.061,
-   "top": 0.12,
-   "width": 0.739,
-   "height": 0.825
-  },
-  "VoidEater": {
-   "window": [
-    287,
-    396,
-    567,
-    741
-   ],
-   "bust": false,
-   "gain": 1.81,
-   "left": 0.061,
-   "top": 0.12,
-   "width": 0.739,
-   "height": 0.825
-  },
-  "Ward": {
-   "window": [
-    443,
-    25,
-    600,
-    985
-   ],
-   "bust": true,
-   "gain": 1.0,
-   "left": 0.275,
-   "top": 0.094,
-   "width": 0.31,
-   "height": 0.906
-  },
-  "WarHawk": {
-   "window": [
-    404,
-    445,
-    556,
-    633
+    304,
+    399,
+    562,
+    718
    ],
    "bust": false,
    "gain": 1.0,
@@ -495,19 +397,103 @@
    "width": 0.739,
    "height": 0.828
   },
-  "WindTotem": {
+  "TatteredWolf": {
    "window": [
-    419,
-    151,
-    633,
-    415
+    285,
+    334,
+    628,
+    757
+   ],
+   "bust": false,
+   "gain": 1.0,
+   "left": 0.061,
+   "top": 0.119,
+   "width": 0.739,
+   "height": 0.825
+  },
+  "ThornShooter": {
+   "window": [
+    334,
+    209,
+    728,
+    889
+   ],
+   "bust": false,
+   "gain": 1.75,
+   "left": 0.158,
+   "top": 0.094,
+   "width": 0.544,
+   "height": 0.85
+  },
+  "ViciousJackal": {
+   "window": [
+    301,
+    328,
+    643,
+    750
+   ],
+   "bust": false,
+   "gain": 1.0,
+   "left": 0.061,
+   "top": 0.119,
+   "width": 0.739,
+   "height": 0.826
+  },
+  "VoidEater": {
+   "window": [
+    304,
+    399,
+    562,
+    718
+   ],
+   "bust": false,
+   "gain": 1.81,
+   "left": 0.061,
+   "top": 0.117,
+   "width": 0.739,
+   "height": 0.828
+  },
+  "Ward": {
+   "window": [
+    454,
+    26,
+    587,
+    984
    ],
    "bust": true,
-   "gain": 0.8,
+   "gain": 1.0,
+   "left": 0.24,
+   "top": 0.094,
+   "width": 0.38,
+   "height": 0.906
+  },
+  "WarHawk": {
+   "window": [
+    416,
+    448,
+    545,
+    607
+   ],
+   "bust": false,
+   "gain": 1.0,
+   "left": 0.061,
+   "top": 0.12,
+   "width": 0.739,
+   "height": 0.825
+  },
+  "WindTotem": {
+   "window": [
+    421,
+    166,
+    631,
+    425
+   ],
+   "bust": true,
+   "gain": 1.0,
    "left": 0.061,
    "top": 0.094,
    "width": 0.739,
-   "height": 0.826
+   "height": 0.825
   }
  }
 }

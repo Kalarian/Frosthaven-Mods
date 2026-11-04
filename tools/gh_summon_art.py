@@ -108,10 +108,10 @@ FIGURES = ROOT / "mods" / "gloomhaven" / "art" / "summons_figure"
 
 # Frosthaven's figures (summon_portrait_check over its 12 summon cards): mean luminance of the figure's pixels 63-122,
 # median 103, over a panel of 10-15; a render is brightened (or darkened) towards the median, within these limits
-FIG_LUM, LUM_MIN, LUM_MAX, GAIN_MIN, GAIN_MAX = 103.0, 80.0, 125.0, 0.8, 2.4
+FIG_LUM, LUM_MIN, LUM_MAX, GAIN_MIN, GAIN_MAX = 103.0, 80.0, 125.0, 1.0, 2.4   # only brightened: a bright spike darkened a dark body below the panel's reach
 BUST_HEADS = 3.0     # a bust is about 3 heads tall (Torch Bearer: head in the top third); the head bone sits at the base of the skull, so top-to-bone is about one head
 HEAD_CENTRE = 0.13   # an upright figure's head bone (base of the skull) from its top, as a share of its height, when the render names none
-FIG_WMIN = 0.31      # Frosthaven's narrowest figure (its banners: 0.31 of the mask's width): a thinner one is drawn larger, cut below
+FIG_WMIN = 0.38      # Frosthaven's narrowest figure (its banners: 0.31 of the mask's width, measured), with a margin: a thinner one is drawn larger, cut below
 
 
 def _lum(p):
@@ -122,17 +122,31 @@ def frame(img, meta):
     """The part of a cut-out render shown, as Frosthaven frames its summons: an upright figure (taller than long) as a
     bust, from the top of its head to about BUST_HEADS heads down (head in the top third); a beast or an
     object by its front: a window of the box's own shape, centred on the head. Returns (box, cut_at_bottom)."""
+    from PIL import ImageFilter
     alpha = img.split()[3].point(lambda v: 255 if v > 16 else 0)
-    bb = alpha.getbbox()
-    if bb is None:
+    full = alpha.getbbox()
+    if full is None:
         return None, False
+    # the figure's body: thin parts (an antenna, a pole, a tail tip, whiskers) opened away, as the capture check measures
+    # a figure (summon_portrait_check: 7 px of the mask); the full outline when the whole figure is thin (a staff)
+    n = max(3, (img.width // 40) | 1)   # about the check's 7 px at the mask's scale (a render is drawn at ~1/3.6)
+    body = alpha.filter(ImageFilter.MinFilter(n)).filter(ImageFilter.MaxFilter(n))
+    bb = body.getbbox()
+    full_area = (full[2] - full[0]) * (full[3] - full[1])
+    solid = sum(1 for v in body.getdata() if v) if bb else 0
+    if bb is None or solid < 0.08 * full_area:
+        if not meta or meta.get("upright") is False or (full[3] - full[1]) < 2.5 * (full[2] - full[0]):
+            return None, False   # no solid body (a frame of thin poles: the Spirit Banner): the close-up portrait stays
+        bb = full                # a staff: drawn whole at Frosthaven's narrowest figure's width
+    else:
+        alpha = body
     x0, y0, x1, y1 = bb
     w, h = x1 - x0, y1 - y0
     head = meta.get("head") if meta else None
     upright = meta.get("upright") if meta and "upright" in meta else h > 1.15 * w
-    if meta and not head:
-        return bb, False   # no head bone: an object (a banner, a totem, a sphere), drawn whole as Frosthaven's banners
     clear = (spc.SLANT * MASK_W - spc.INSET) / (FALLBACK["height"] * MASK_H)   # the box's own shape, 0.79
+    if meta and not head and (upright or w <= clear * h):
+        return bb, False   # no head bone and upright: an object (a banner, a totem), drawn whole as Frosthaven's banners
     if upright:
         hy = head[1] if head and y0 < head[1] < y1 else y0 + HEAD_CENTRE * h
         bottom = min(y1, y0 + max(BUST_HEADS * (hy - y0), 0.35 * h))
@@ -206,16 +220,34 @@ def compose_figure(img, place, meta=None):
                  "top": round(top / MASK_H, 3), "width": round(w / MASK_W, 3), "height": round(h / MASK_H, 3)}
 
 
+def self_check(out, rng):
+    """The composed figure measured as the capture check will (summon_portrait_check.figure_box on the dark panel, at the
+    mask's scale): None when inside Frosthaven's range, else why not (a frame of thin poles reads as almost nothing)."""
+    panel = Image.new("RGBA", (MASK_W, MASK_H), (16, 11, 5, 255))
+    panel.alpha_composite(out.resize((MASK_W, MASK_H), Image.LANCZOS))
+    box = spc.figure_box(panel, (0, 0, MASK_W, MASK_H))
+    if box is None:
+        return "nothing measurable"
+    fr = spc.fractions((0, 0, MASK_W, MASK_H), box)
+    out_of = [k for k, (lo, hi) in rng.items() if not lo <= fr[k] <= hi]
+    return ("outside Frosthaven's range: " + ", ".join(f"{k} {fr[k]:.2f}" for k in out_of)) if out_of else None
+
+
 def figures(renders):
     place, n = frosthaven_placement()
+    fh = spc.measure(spc.FH_SHOTS, spc.FH_DUMPS, spc.FH_CARDS)
+    keys = ["width", "height", "left", "right", "top", "bottom"]
+    rng = {k: (min(r[3][k] for r in fh) - spc.TOL, max(r[3][k] for r in fh) + spc.TOL) for k in keys} if fh else {}
     FIGURES.mkdir(parents=True, exist_ok=True)
     placement = {"frosthaven": place, "cards_measured": n, "models": {}}
     for f in sorted(Path(renders).glob("*.png")):
         meta_p = f.with_suffix(".json")
         meta = json.loads(meta_p.read_text(encoding="utf-8")) if meta_p.exists() else None
         out, nums = compose_figure(Image.open(f), place, meta)
-        if out is None:
-            print(f"  {f.stem}: empty render, skipped")
+        reason = "no solid figure" if out is None else self_check(out, rng)
+        if reason:
+            print(f"  {f.stem}: {reason}, keeps the close-up portrait")
+            (FIGURES / f.name).unlink(missing_ok=True)
             continue
         out.save(FIGURES / f.name)
         placement["models"][f.stem] = nums
