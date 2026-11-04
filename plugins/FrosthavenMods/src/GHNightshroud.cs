@@ -29,8 +29,9 @@ namespace FrosthavenMods
     ///     closest empty hex (fewest hexes away; a tie: the player picks among them) and a Damage ability of the scenario's
     ///     hazardous terrain damage. The engine's teleport keeps an inline tile list only when it holds one hex; with a
     ///     tie it recomputes "empty hexes within range 1" (none when she is surrounded: "Could not find any tiles to
-    ///     teleport to", the Rule Library error screen). The tied hexes are handed back to that step (still-empty ones
-    ///     only); none left = the teleport is skipped cleanly (GHRule NightshroudInvisible ... PushOutTiles).
+    ///     teleport to", the Rule Library error screen; also with TeleportType None, which a bare new TeleportData() is:
+    ///     the 2026-11-04 long-play error). The tied hexes are handed back to that step (still-empty ones only); none
+    ///     left = the teleport is skipped cleanly (GHRule NightshroudInvisible ... PushOutTiles).
     ///  4. "When all other characters are exhausted or have escaped, you lose Invisible and cannot gain it" (no other
     ///     living character in the scenario, a solo Nightshroud included): checked at every turn end, exhaustion and round
     ///     end; any Invisible she would gain then is refused.
@@ -383,7 +384,9 @@ namespace FrosthavenMods
             var list = new List<CAbility>();
             if (target != null)
             {
-                CAbilityTeleport tp = (CAbilityTeleport)CAbilityTeleport.CreateDefaultTeleport(new CAbilityTeleport.TeleportData());
+                // the engine's own default data (TeleportToTileInRange): a bare new TeleportData() is TeleportType None,
+                // which no case of Perform's tile step handles: zero tiles, the error screen (session 20261104-050729)
+                CAbilityTeleport tp = (CAbilityTeleport)CAbilityTeleport.CreateDefaultTeleport(CAbilityTeleport.TeleportData.DefaultTeleportData());
                 tp.InlineSubAbilityTiles.AddRange(closest);
                 tp.IsInlineSubAbility = true;
                 tp.SetCanSkip(canSkip: false);
@@ -405,14 +408,17 @@ namespace FrosthavenMods
 
         // The push-out teleport's tile step. CAbilityTeleport.Start keeps InlineSubAbilityTiles only when there is one
         // hex; with several it goes to ActorIsSelectingTeleportTile, whose Perform clears TilesInRange and recomputes
-        // GameState.GetTilesInRange(her, Range 1, empty only), and an empty result is Log.ErrorWithReport (the error
-        // screen). For this teleport the recomputed list is replaced by the tied closest hexes that are still empty; if
-        // none is left the step is cancelled the way the engine cancels a teleport with no valid target (cancel flag +
-        // NextStep), never reaching the engine with zero tiles.
+        // them by AbilityTeleportData.TeleportType: TeleportToTileInRange = GameState.GetTilesInRange(her, Range 1, empty
+        // only); None = no case at all, TilesInRange stays empty. Either empty result is Log.ErrorWithReport ("Could not
+        // find any tiles to teleport to", the error screen). For this teleport the type is forced to TeleportToTileInRange
+        // and that GetTilesInRange call (her as the origin, empty hexes only, during this Perform only) returns the tied
+        // closest hexes that are still empty; if none is left the step is cancelled the way the engine cancels a teleport
+        // with no valid target (cancel flag + NextStep), never reaching the engine with zero tiles.
         private const string PushOutTag = "GH2EPushOutTeleport";
         private static readonly AccessTools.FieldRef<CAbilityTeleport, CAbilityTeleport.ETeleportState> TeleportState =
             AccessTools.FieldRefAccess<CAbilityTeleport, CAbilityTeleport.ETeleportState>("m_State");
         [ThreadStatic] private static List<CTile> s_PushOutTiles;
+        [ThreadStatic] private static CActor s_PushOutFor;
         private static readonly HashSet<Guid> PushOutLogged = new HashSet<Guid>();
 
         private static bool IsPushOut(CAbility a)
@@ -441,7 +447,14 @@ namespace FrosthavenMods
                     __result = false;
                     return false;
                 }
+                if (__instance.AbilityTeleportData == null) __instance.AbilityTeleportData = CAbilityTeleport.TeleportData.DefaultTeleportData();
+                if (__instance.AbilityTeleportData.TeleportType != CAbilityTeleport.ETeleportType.TeleportToTileInRange)
+                {
+                    Log(0, $"class mat: PushOutTiles: teleport type {__instance.AbilityTeleportData.TeleportType} set to TeleportToTileInRange");
+                    __instance.AbilityTeleportData.TeleportType = CAbilityTeleport.ETeleportType.TeleportToTileInRange;
+                }
                 s_PushOutTiles = tiles;
+                s_PushOutFor = her;
                 __state = true;
                 if (PushOutLogged.Add(__instance.ID)) Log(0, $"class mat: PushOutTiles: the player picks among {tiles.Count} equally close empty hexes ({string.Join(" ", tiles.Select(t => t.m_ArrayIndex.ToString()))})");
             }
@@ -453,7 +466,7 @@ namespace FrosthavenMods
         [HarmonyFinalizer]
         private static Exception PushOutTilesEnd(Exception __exception, bool __state)
         {
-            if (__state) s_PushOutTiles = null;
+            if (__state) { s_PushOutTiles = null; s_PushOutFor = null; }
             return __exception;
         }
 
@@ -461,11 +474,12 @@ namespace FrosthavenMods
             typeof(bool), typeof(List<CTile>), typeof(bool), typeof(bool), typeof(bool), typeof(bool), typeof(bool), typeof(bool), typeof(bool), typeof(int),
             typeof(bool), typeof(bool), typeof(bool), typeof(bool) })]
         [HarmonyPostfix]
-        private static void PushOutTilesInRange(ref List<CTile> __result)
+        private static void PushOutTilesInRange(CActor targetActor, bool emptyTilesOnly, ref List<CTile> __result)
         {
+            // only the tile step's own call (her as the origin, empty hexes only) inside the push-out's Perform; the list
+            // stays set until the Perform finalizer, so an earlier unrelated call in that Perform can't use it up
             List<CTile> tiles = s_PushOutTiles;
-            if (tiles == null) return;
-            s_PushOutTiles = null;   // one shot: only the tile step's own call
+            if (tiles == null || targetActor == null || targetActor != s_PushOutFor || !emptyTilesOnly) return;
             __result = tiles.ToList();
         }
 
