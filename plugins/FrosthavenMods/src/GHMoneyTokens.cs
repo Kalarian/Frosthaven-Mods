@@ -192,12 +192,20 @@ namespace FrosthavenMods
         {
             if (me.OriginalType != CActor.EType.Player) return;
             me.GainLoot(endOfScenario: false, incLootTokenCount: true);
-            ScenarioRuleClient.MessageHandler(new CStackRewardsToShow_MessageData(me)
-            {
-                m_Rewards = me.LastLoot.GetRewards().ToList(),
-                m_SourceType = "MoneyToken"
-            });
+            ShowReward(me);
             Plugin.Log.LogInfo($"GHRule MoneyTokenGain card {cardId} {me.Class?.ID} gains a money token ({why}): one loot-deck draw");
+        }
+
+        /// <summary>Shows the draw the way Frosthaven's own scenario scripts do (CActor.ShowLastLootReward, as FH102's
+        /// statue: StackRewardsToShow AND a Looting message, out of phase so the reward window's confirm never completes
+        /// an SRL step). Sending StackRewardsToShow alone left the reward in ScenarioRewardManager.rewardInfoStack until
+        /// some later loot opened the window; with no later loot, Choreographer.WaitForEndOfScenarioRewards (it waits for
+        /// that stack to empty) never ended and the scenario hung at its Win/Lose (longplay 20261104-061155: Lose
+        /// triggered, "Entered lose scenario coroutine", then no EndScenarioSafely for 121 s).</summary>
+        internal static void ShowReward(CActor actor)
+        {
+            if (actor?.LastLoot == null) return;
+            actor.ShowLastLootReward("", "MoneyToken", null, focusCamera: false, outOfPhase: true);
         }
 
         /// <summary>One of her money tokens leaves her: the count drops and one of her loot cards goes back on top of the
