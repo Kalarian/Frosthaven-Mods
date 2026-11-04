@@ -71,6 +71,12 @@ namespace FrosthavenMods
                 }
                 if (best != null && best.transform.Find("Summon/AdditionalStats/FH_UI_HUD_CARD_NonLocalizedText") != null) break;
             }
+            // Frosthaven build 26406455 builds its own cards on a generic prefab: its configs' card prefabs may no longer
+            // be referenced, so any loaded summon block will do (one lookup per 30 s at most, as above)
+            if (best == null)
+                best = Resources.FindObjectsOfTypeAll<SummonCardUI>().Where(s => s != null && s.transform.Find("Summon/SummonIcon/Mask") != null
+                        && s.transform.Find("Summon/SummonStatistics") != null && s.transform.Find("Summon/AdditionalStats") != null)
+                    .OrderByDescending(s => s.transform.Find("Summon/AdditionalStats/FH_UI_HUD_CARD_NonLocalizedText") != null).FirstOrDefault();
             if (best == null)
             {
                 if (Reported.Add("summon-template")) Plugin.Log.LogWarning("Gloomhaven card style: no Frosthaven summon block found; summons keep the generator's grid");
