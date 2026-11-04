@@ -30,7 +30,7 @@ namespace FrosthavenMods
     /// The layout side (sizes, the pill rows, the dashed box, Frosthaven's words) is the port's (gh_layout.fh_style).
     /// </summary>
     [HarmonyPatch]
-    internal static class GHCardStyle
+    internal static partial class GHCardStyle
     {
         private const string Atlas = "AbilityCardSpriteAtlas";
         private const float TintAlpha = 0x78 / 255f;
@@ -53,7 +53,23 @@ namespace FrosthavenMods
         // beside, it keeps 39 px from the top rim (Frosthaven's nearest, White Winds; ours climbed to 25)
         private const float AreaRim = 20f, AreaGap = 24f, AreaBelow = 12f, AreaTop = 39f, ColonGap = -1f, ColonToReward = 24f, DotsOffset = 4f, DotsDrop = 6.5f;   // measured: Flesh Shield, Lacerating Eruption (4 px to the dots, 13 px after them)
         private const float TextMargin = 16f, TextLead = 5f, FitEdge = 14f, FitMin = 0.6f, BoxRim = 36f;   // 16: Frosthaven's multi-line texts, 354 measured: nearer margin median 28, 10% 16 (ours were 36 / 27 at 24)
-        private const bool FitTrace = false;   // true: log every half's measured content (the fit review)
+        // the fit review's trace: every half's measured content, for the cards named in the environment variable
+        // GH_CARD_TRACE or the file BepInEx\config\gh_card_trace.txt (comma-separated card loc names without
+        // ABILITY_CARD_, e.g. "RockyEnd,Petrify"; "*" for all). Off (nothing logged) without either.
+        private static readonly HashSet<string> TraceCards = new HashSet<string>(TraceList().Split(new[] { ',', '\n', '\r' }, StringSplitOptions.RemoveEmptyEntries).Select(x => x.Trim()).Where(x => x.Length > 0));
+
+        private static string TraceList()
+        {
+            string env = Environment.GetEnvironmentVariable("GH_CARD_TRACE");
+            if (!string.IsNullOrEmpty(env)) return env;
+            try
+            {
+                string file = System.IO.Path.Combine(BepInEx.Paths.ConfigPath, "gh_card_trace.txt");
+                return System.IO.File.Exists(file) ? System.IO.File.ReadAllText(file) : "";
+            }
+            catch (Exception) { return ""; }
+        }
+        private static bool FitTrace => TraceCards.Count > 0 && (TraceCards.Contains("*") || TraceCards.Contains(_cardName.Replace("ABILITY_CARD_", "")));
         // hexes: Blizzard's in the card image, 53 apart, 52 wide and 58 tall with the rim (flatter than a regular hex), rows 45 apart
         private const float HexDot = 54f, HexColumn = 53f, HexWidth = 52f, HexTall = 1.115f, HexRow = 0.851f, HexRim = 3.2f, HexXHalf = 10.3f, HexXStroke = 2.8f;
 
@@ -87,9 +103,12 @@ namespace FrosthavenMods
             try
             {
                 if (!Styled(__instance, out ECharacter model)) return;
+                GHSummonRender.MaybeRun();   // the summon portrait render, once, when BepInEx\config\gh_summon_render.txt asks
                 Load();
                 Color tint = GHClasses.ClassColours.TryGetValue(model, out Color colour) ? colour : new Color(0.45f, 0.66f, 1f);
                 tint.a = TintAlpha;
+                Pending.TryGetValue(__instance, out AbilityCardYMLData data);
+                _cardName = data?.Name ?? "?";
                 foreach (FullAbilityCardAction half in new[] { __instance.topActionButton, __instance.bottomActionButton })
                 {
                     if (half == null || !(half.transform is RectTransform h)) continue;
@@ -97,10 +116,13 @@ namespace FrosthavenMods
                     Transform rows = h.Find("Content/Layout Parent");
                     if (rows == null) continue;
                     Fonts(rows);
-                    SummonHealth(rows);
-                    SummonSpecial(rows);
                     Pending.TryGetValue(__instance, out AbilityCardYMLData cardData);
                     CAction act = cardData == null ? null : half == __instance.topActionButton ? cardData.TopActionCardData : cardData.BottomActionCardData;
+                    // summon blocks in Frosthaven's portrait block (GHCardStyleSummons); one that can't be keeps the
+                    // generator's grid with Frosthaven's health icon and its special text fitted
+                    Summons(h, (RectTransform)rows, f, tint, act);
+                    SummonHealth(rows);
+                    SummonSpecial(rows);
                     // the port's Command marker (Beast Tyrant): hidden, and the half tagged like a song
                     TMP_Text cmd = rows.GetComponentsInChildren<TMP_Text>(true).FirstOrDefault(x => (x.text ?? "").Contains("<link=fhcommand>"));
                     if (cmd != null) { cmd.text = ""; cmd.ForceMeshUpdate(); }
@@ -299,6 +321,9 @@ namespace FrosthavenMods
             // three-line text sat on its last line: Shrapnel, Heart Seeker)
             Relayout(rows);
         }
+
+        // the card being styled: its name (for the log)
+        private static string _cardName = "?";
 
         private static readonly HashSet<string> FixedHeight = new HashSet<string> { "Consume Button", "InfuseContainer", "SummonContainer",
             "XPContainer", "IconContainer", "DividerCardElement", "MandatoryTrigger", "ConditionalElement", "BlinkbladeState_Fast",
@@ -597,6 +622,7 @@ namespace FrosthavenMods
             foreach (RectTransform c in rows.GetComponentsInChildren<Transform>(true).Where(t => t.name == "EnhancementContainer").OfType<RectTransform>().ToList())
             {
                 if (c.childCount == 0) continue;
+                if (c.GetComponentsInParent<Transform>(true).Any(p => p.name == SummonBlockName)) continue;   // placed by Summons
                 Rect before = In(c, c.parent);
                 float k = SlotSize / GeneratorSlot;
                 c.localScale = new Vector3(k, k, 1f);
@@ -1125,7 +1151,7 @@ namespace FrosthavenMods
         private static void SummonHealth(Transform rows)
         {
             foreach (SummonContainer sc in rows.GetComponentsInChildren<SummonContainer>(true))
-                if (sc.SummonLT != null)
+                if (sc.SummonLT != null && sc.transform.Find(SummonBlockName) == null)
                     foreach (TMP_Text t in sc.SummonLT.GetComponentsInChildren<TMP_Text>(true))
                         if ((t.text ?? "").Contains("<sprite name=Heal>"))
                         {
@@ -1143,7 +1169,7 @@ namespace FrosthavenMods
         {
             foreach (SummonContainer sc in rows.GetComponentsInChildren<SummonContainer>(true))
             {
-                if (sc.SummonR == null || !(sc.SummonR.transform is RectTransform cell)) continue;
+                if (sc.SummonR == null || !(sc.SummonR.transform is RectTransform cell) || sc.transform.Find(SummonBlockName) != null) continue;
                 float room = cell.rect.height;
                 if (room <= 1f) continue;
                 // the "Summon ..." title's bottom edge: the cell reaches up beside the title, and a long text ran over it
@@ -1300,8 +1326,8 @@ namespace FrosthavenMods
                 infuseRow.localScale = new Vector3(infuseRow.localScale.x / k, infuseRow.localScale.y / k, 1f);
                 PlaceInfusions(half, infuseRow, containers, f);
             }
-            if (Reported.Add("fit:" + half.GetInstanceID()))
-                Plugin.Log.LogInfo($"Gloomhaven card style: fit {half.name} x{k:0.00} content {b.width:0}x{b.height:0} region {region.width:0}x{region.height:0}");
+            if (Reported.Add("fit:" + _cardName + ":" + half.name))
+                Plugin.Log.LogInfo($"Gloomhaven card style: fit {_cardName}/{half.name} x{k:0.00} content {b.width / f:0}x{b.height / f:0} px region {region.width / f:0}x{region.height / f:0}");
         }
 
         /// <summary>What a row draws, in the half's space, piece by piece: each text at its wrapped size (no mesh: the card
@@ -1407,6 +1433,14 @@ namespace FrosthavenMods
                         .Select(g => Extent1(g, c, half)).Where(e => e.HasValue).Select(e => e.Value)).ToList();
                     block = Union(all);
                 }
+                if (FitTrace)
+                {
+                    Plugin.Log.LogInfo($"Gloomhaven card style: area {_cardName}/{half.name} rider {rider} block {block.width / f:0} px (x {block.xMin / f:0}..{block.xMax / f:0}) + gap {AreaGap:0} + hexes {hex.width / f:0} vs room {(hi - lo) / f:0}: {(!rider && block.width + AreaGap * f + hex.width <= hi - lo ? "beside" : "under")}");
+                    foreach (RectTransform c in beside)
+                        foreach (Graphic g in c.GetComponentsInChildren<Graphic>(true))
+                            if (Extent1(g, c, half) is Rect e)
+                                Plugin.Log.LogInfo($"Gloomhaven card style:   beside part {g.name} x {e.xMin / f:0}..{e.xMax / f:0} \"{(g is TMP_Text tt ? tt.text : (g as Image)?.sprite?.name)}\"");
+                }
                 if (!rider && block.width + AreaGap * f + hex.width <= hi - lo)
                 {
                     // beside: the area at least AreaGap after the line and AreaRim from the rim; the line moves left
@@ -1495,8 +1529,8 @@ namespace FrosthavenMods
                 t.margin = new Vector4(left, t.margin.y, right, t.margin.w);
                 t.SetLayoutDirty();
                 t.ForceMeshUpdate(true, true);
-                if (Reported.Add($"narrow:{t.GetInstanceID()}"))
-                    Plugin.Log.LogInfo($"Gloomhaven card style: beside area: {half.name} text wraps to the room the area leaves");
+                if (Reported.Add($"narrow:{_cardName}:{half.name}:{t.GetInstanceID()}"))
+                    Plugin.Log.LogInfo($"Gloomhaven card style: beside area {_cardName}/{half.name} text wraps to the room the area leaves");
             }
             return plan.Count > 0;
         }

@@ -1,0 +1,477 @@
+{
+ "frosthaven": {
+  "height": 0.8503937007874016,
+  "top": 0.09448818897637795
+ },
+ "cards_measured": 11,
+ "models": {
+  "BattleBoar": {
+   "source_box": [
+    2,
+    2,
+    92,
+    116
+   ],
+   "left": 0.06,
+   "top": 0.094,
+   "width": 0.741,
+   "height": 0.85,
+   "source": "actor_portrats_assets_portrait_battleboar.bundle : Portrait_BattleBoar"
+  },
+  "Battlebot": {
+   "source_box": [
+    2,
+    2,
+    92,
+    116
+   ],
+   "left": 0.06,
+   "top": 0.094,
+   "width": 0.741,
+   "height": 0.85,
+   "source": "actor_portrats_assets_portrait_battlebot.bundle : Portrait_Battlebot"
+  },
+  "BeastTyrantBear": {
+   "source_box": [
+    2,
+    2,
+    92,
+    116
+   ],
+   "left": 0.06,
+   "top": 0.094,
+   "width": 0.741,
+   "height": 0.85,
+   "source": "actor_portrats_assets_portrait_beasttyrantbear.bundle : Portrait_BeastTyrantBear"
+  },
+  "BlackUnicorn": {
+   "source_box": [
+    2,
+    2,
+    92,
+    116
+   ],
+   "left": 0.06,
+   "top": 0.094,
+   "width": 0.741,
+   "height": 0.85,
+   "source": "actor_portrats_assets_portrait_blackunicorn.bundle : Portrait_BlackUnicorn"
+  },
+  "BurningAvatar": {
+   "source_box": [
+    2,
+    2,
+    92,
+    116
+   ],
+   "left": 0.06,
+   "top": 0.094,
+   "width": 0.741,
+   "height": 0.85,
+   "source": "actor_portrats_assets_portrait_burningavatar.bundle : Portrait_BurningAvatar"
+  },
+  "Decoy": {
+   "source_box": [
+    2,
+    2,
+    92,
+    116
+   ],
+   "left": 0.06,
+   "top": 0.094,
+   "width": 0.741,
+   "height": 0.85,
+   "source": "actor_portrats_assets_portrait_decoy.bundle : Portrait_Decoy"
+  },
+  "Doppelganger": {
+   "source_box": [
+    2,
+    2,
+    92,
+    116
+   ],
+   "left": 0.06,
+   "top": 0.094,
+   "width": 0.741,
+   "height": 0.85,
+   "source": "actor_portrats_assets_portrait_doppelganger.bundle : Portrait_Doppelganger"
+  },
+  "GiantBat": {
+   "source_box": [
+    2,
+    2,
+    92,
+    116
+   ],
+   "left": 0.06,
+   "top": 0.094,
+   "width": 0.741,
+   "height": 0.85,
+   "source": "actor_portrats_assets_portrait_giantbat.bundle : Portrait_GiantBat"
+  },
+  "GiantRat": {
+   "source_box": [
+    2,
+    2,
+    92,
+    116
+   ],
+   "left": 0.06,
+   "top": 0.094,
+   "width": 0.741,
+   "height": 0.85,
+   "source": "actor_portrats_assets_portrait_giantrat.bundle : Portrait_GiantRat"
+  },
+  "GiantToad": {
+   "source_box": [
+    2,
+    2,
+    92,
+    116
+   ],
+   "left": 0.06,
+   "top": 0.094,
+   "width": 0.741,
+   "height": 0.85,
+   "source": "actor_portrats_assets_portrait_gianttoad.bundle : Portrait_GiantToad"
+  },
+  "GreenAdder": {
+   "source_box": [
+    2,
+    2,
+    92,
+    116
+   ],
+   "left": 0.06,
+   "top": 0.094,
+   "width": 0.741,
+   "height": 0.85,
+   "source": "actor_portrats_assets_portrait_greenadder.bundle : Portrait_GreenAdder"
+  },
+  "HealingSprite": {
+   "source_box": [
+    2,
+    2,
+    92,
+    116
+   ],
+   "left": 0.06,
+   "top": 0.094,
+   "width": 0.741,
+   "height": 0.85,
+   "source": "actor_portrats_assets_portrait_healingsprite.bundle : Portrait_HealingSprite"
+  },
+  "IronBeast": {
+   "source_box": [
+    2,
+    2,
+    92,
+    116
+   ],
+   "left": 0.06,
+   "top": 0.094,
+   "width": 0.741,
+   "height": 0.85,
+   "source": "actor_portrats_assets_portrait_ironbeast.bundle : Portrait_IronBeast"
+  },
+  "Killbot": {
+   "source_box": [
+    2,
+    2,
+    92,
+    116
+   ],
+   "left": 0.06,
+   "top": 0.094,
+   "width": 0.741,
+   "height": 0.85,
+   "source": "actor_portrats_assets_portrait_killbot.bundle : Portrait_Killbot"
+  },
+  "LavaGolem": {
+   "source_box": [
+    2,
+    2,
+    92,
+    116
+   ],
+   "left": 0.06,
+   "top": 0.094,
+   "width": 0.741,
+   "height": 0.85,
+   "source": "actor_portrats_assets_portrait_lavagolem.bundle : Portrait_LavaGolem"
+  },
+  "LivingBomb": {
+   "source_box": [
+    2,
+    2,
+    92,
+    116
+   ],
+   "left": 0.06,
+   "top": 0.094,
+   "width": 0.741,
+   "height": 0.85,
+   "source": "actor_portrats_assets_portrait_livingbomb.bundle : Portrait_LivingBomb"
+  },
+  "ManaSphere": {
+   "source_box": [
+    2,
+    2,
+    92,
+    116
+   ],
+   "left": 0.06,
+   "top": 0.094,
+   "width": 0.741,
+   "height": 0.85,
+   "source": "actor_portrats_assets_portrait_manasphere.bundle : Portrait_ManaSphere"
+  },
+  "Monolith": {
+   "source_box": [
+    2,
+    2,
+    92,
+    116
+   ],
+   "left": 0.06,
+   "top": 0.094,
+   "width": 0.741,
+   "height": 0.85,
+   "source": "actor_portrats_assets_portrait_monolith.bundle : Portrait_Monolith"
+  },
+  "MysticAlly": {
+   "source_box": [
+    2,
+    2,
+    92,
+    116
+   ],
+   "left": 0.06,
+   "top": 0.094,
+   "width": 0.741,
+   "height": 0.85,
+   "source": "actor_portrats_assets_portrait_mystically.bundle : Portrait_MysticAlly"
+  },
+  "NailSphere": {
+   "source_box": [
+    2,
+    2,
+    92,
+    116
+   ],
+   "left": 0.06,
+   "top": 0.094,
+   "width": 0.741,
+   "height": 0.85,
+   "source": "actor_portrats_assets_portrait_nailsphere.bundle : Portrait_Nailsphere"
+  },
+  "PlagueRat": {
+   "source_box": [
+    2,
+    2,
+    92,
+    116
+   ],
+   "left": 0.06,
+   "top": 0.094,
+   "width": 0.741,
+   "height": 0.85,
+   "source": "actor_portrats_assets_portrait_plaguerat.bundle : Portrait_PlagueRat"
+  },
+  "RatKing": {
+   "source_box": [
+    2,
+    2,
+    92,
+    116
+   ],
+   "left": 0.06,
+   "top": 0.094,
+   "width": 0.741,
+   "height": 0.85,
+   "source": "actor_portrats_assets_portrait_ratking.bundle : Portrait_RatKing"
+  },
+  "RedFalcon": {
+   "source_box": [
+    2,
+    2,
+    92,
+    116
+   ],
+   "left": 0.06,
+   "top": 0.094,
+   "width": 0.741,
+   "height": 0.85,
+   "source": "actor_portrats_assets_portrait_redfalcon.bundle : Portrait_RedFalcon"
+  },
+  "RockColossus": {
+   "source_box": [
+    2,
+    2,
+    92,
+    116
+   ],
+   "left": 0.06,
+   "top": 0.094,
+   "width": 0.741,
+   "height": 0.85,
+   "source": "actor_portrats_assets_portrait_rockcolossus.bundle : Portrait_RockColossus"
+  },
+  "SandDevil": {
+   "source_box": [
+    2,
+    2,
+    92,
+    116
+   ],
+   "left": 0.06,
+   "top": 0.094,
+   "width": 0.741,
+   "height": 0.85,
+   "source": "dlc_dlc1_misc_gui_assets_all.bundle : Portrait_SandDevil"
+  },
+  "ShadowWolf": {
+   "source_box": [
+    2,
+    2,
+    92,
+    116
+   ],
+   "left": 0.06,
+   "top": 0.094,
+   "width": 0.741,
+   "height": 0.85,
+   "source": "actor_portrats_assets_portrait_shadowwolf.bundle : POrtrait_ShadowWolf"
+  },
+  "SlimeSpirit": {
+   "source_box": [
+    2,
+    2,
+    92,
+    116
+   ],
+   "left": 0.06,
+   "top": 0.094,
+   "width": 0.741,
+   "height": 0.85,
+   "source": "actor_portrats_assets_portrait_slimespirit.bundle : Portrait_Slimespirit"
+  },
+  "SpiritBanner": {
+   "source_box": [
+    2,
+    2,
+    92,
+    116
+   ],
+   "left": 0.06,
+   "top": 0.094,
+   "width": 0.741,
+   "height": 0.85,
+   "source": "actor_portrats_assets_portrait_spiritbanner.bundle : Portrait_SpiritBanner"
+  },
+  "SpittingCobra": {
+   "source_box": [
+    2,
+    2,
+    92,
+    116
+   ],
+   "left": 0.06,
+   "top": 0.094,
+   "width": 0.741,
+   "height": 0.85,
+   "source": "actor_portrats_assets_portrait_spittingcobra.bundle : Portrait_SpittingCobra"
+  },
+  "SwampLizard": {
+   "source_box": [
+    2,
+    2,
+    92,
+    116
+   ],
+   "left": 0.06,
+   "top": 0.094,
+   "width": 0.741,
+   "height": 0.85,
+   "source": "actor_portrats_assets_portrait_swamplizard.bundle : Portrait_SwampLizard"
+  },
+  "TatteredWolf": {
+   "source_box": [
+    2,
+    2,
+    92,
+    116
+   ],
+   "left": 0.06,
+   "top": 0.094,
+   "width": 0.741,
+   "height": 0.85,
+   "source": "actor_portrats_assets_portrait_tatteredwolf.bundle : Portrait_TatteredWolf"
+  },
+  "ThornShooter": {
+   "source_box": [
+    2,
+    2,
+    92,
+    116
+   ],
+   "left": 0.06,
+   "top": 0.094,
+   "width": 0.741,
+   "height": 0.85,
+   "source": "actor_portrats_assets_portrait_thornshooter.bundle : Portrait_ThornShooter"
+  },
+  "ViciousJackal": {
+   "source_box": [
+    2,
+    2,
+    92,
+    116
+   ],
+   "left": 0.06,
+   "top": 0.094,
+   "width": 0.741,
+   "height": 0.85,
+   "source": "actor_portrats_assets_portrait_viciousjackal.bundle : Portrait_ViciousJackal"
+  },
+  "VoidEater": {
+   "source_box": [
+    2,
+    2,
+    92,
+    116
+   ],
+   "left": 0.06,
+   "top": 0.094,
+   "width": 0.741,
+   "height": 0.85,
+   "source": "actor_portrats_assets_portrait_voideater.bundle : Portrait_VoidEater"
+  },
+  "WarHawk": {
+   "source_box": [
+    2,
+    2,
+    92,
+    116
+   ],
+   "left": 0.06,
+   "top": 0.094,
+   "width": 0.741,
+   "height": 0.85,
+   "source": "actor_portrats_assets_portrait_warhawk.bundle : Portrait_Warhawk"
+  },
+  "WindTotem": {
+   "source_box": [
+    2,
+    2,
+    92,
+    116
+   ],
+   "left": 0.06,
+   "top": 0.094,
+   "width": 0.741,
+   "height": 0.85,
+   "source": "actor_portrats_assets_portrait_windtotem.bundle : Portrait_WindTotem"
+  }
+ }
+}
