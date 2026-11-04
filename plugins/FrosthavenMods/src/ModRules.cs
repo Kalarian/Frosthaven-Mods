@@ -70,10 +70,11 @@ namespace FrosthavenMods
         // under the pack rule: every pack class open at once instead of one envelope per retirement (2026-10-27)
         public const ERulesFlag AllGloomhavenClassesOpen = (ERulesFlag)(1 << 14);
         // the Gloomhaven 2nd edition classes pack (2026-11-01); one edition per campaign, so it refuses while bit 15 is on
-        // (the game's own rules use bits 0-6)
+        // (the game's own rules use bits 0-10 since Steam build 26406455; bit 11 is the lowest one left between them and ours)
         public const ERulesFlag GloomhavenClasses2e = (ERulesFlag)(1 << 13);
-        // The game's own rule bit, which it never shows on its rules screen (ReducedRandomness.cs passes it to the
-        // scenario rules). A save keeps it without the mods too. (Its CanRespecCharacters bit was offered as "Respec
+        // The game's own rule bit. Until Steam build 26406455 (2026-11-04) the game never showed it and this mod offered it;
+        // the game now lists it in its own House Rules (ReducedRandomness.cs still covers the scenario rules' fallbacks).
+        // A save keeps it without the mods too. (Its CanRespecCharacters bit was offered as "Respec
         // without the Library" for a day and dropped, 2026-10-25: the Library's respec is enough.)
         public const ERulesFlag ReducedRandomness = ERulesFlag.ReducedRandomness;
         // "Stacking attack bonuses" (2026-11-02), on by default: the bit means it was switched OFF (Rule.Inverted)
@@ -244,19 +245,8 @@ namespace FrosthavenMods
                               "- Hand management: clicking another party member switches to their cards (the game kept " +
                               "showing the first character's cards, read-only, under the new character's name).",
             },
-            new Rule
-            {
-                Flag = ReducedRandomness,
-                AffectsScenarios = true,
-                Name = "Reduced randomness (mod)",
-                Description = "Gloomhaven digital's house rule, which this game carries but never offers: every attack " +
-                              "modifier deck, players' and monsters', has a -2 instead of the null and a +2 instead of the " +
-                              "x2, and both still reshuffle the deck at the end of the round. Curses are -2 and blesses +2 " +
-                              "(instead of null and x2). No more wasted attacks or huge spikes.\n\n" +
-                              "Takes effect when the next scenario starts. Perks work as usual (removing a -2 takes the plain " +
-                              "one).\n" +
-                              "Board game rule bent: the null and the x2 are part of every modifier deck.",
-            },
+            // ("Reduced randomness (mod)" was listed here until Steam build 26406455, 2026-11-04: Frosthaven now offers the
+            // same rule, on the same ERulesFlag bit, in its own House Rules list; ReducedRandomness.cs still backs it up)
             new Rule
             {
                 Flag = StackingAttackBonusesOff,

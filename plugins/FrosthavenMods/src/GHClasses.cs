@@ -487,9 +487,11 @@ namespace FrosthavenMods
         /// <summary>A card ID of 10000 or more selects the Gloomhaven-era "AbilityCard" prefab without looking at the
         /// class (PersistentData.GetAbilityCardPrefabInfo). Frosthaven ships that prefab with its background sprites
         /// stripped: a null sprite draws as solid white, the generated text is white, and its two "lost" tiles (red X)
-        /// are permanently on because nothing switches them off. A Gloomhaven class's cards use a Frosthaven card
-        /// prefab instead: the one its config names (the Drifter's, by the copy above), else the generic one. It is the
-        /// path the game itself takes for its long rest card and in the level editor.</summary>
+        /// are permanently on because nothing switches them off. A Gloomhaven class's cards use the Drifter's
+        /// Frosthaven card prefab instead ("AbilityCard-FH_Drifter", in misc_gui), with the class's config (the
+        /// Drifter's, by the copy above).</summary>
+        internal const string DrifterCardPrefab = "AbilityCard-FH_Drifter";
+
         [HarmonyPatch(typeof(PersistentData), nameof(PersistentData.GetAbilityCardPrefabInfo))]
         [HarmonyPostfix]
         private static void CardPrefab(AbilityCardYMLData abilityCard, ref CCharacterClass playerClass, ref CharacterConfigUI config, ref string __result)
@@ -499,7 +501,10 @@ namespace FrosthavenMods
             CharacterConfigUI cfg = ui == null ? null
                 : ui.GetCharacterConfigUI(playerClass.AbilityCardArt, useDefault: false) ?? ui.GetCharacterConfigUI(StandInModel, useDefault: true);
             if (cfg != null) config = cfg;
-            __result = cfg?.customCardPrefab?.name ?? "AbilityCard-FH";
+            // Steam build 26406455 (2026-11-04) dropped CharacterConfigUI.customCardPrefab (the game itself now generates
+            // every Frosthaven card on "AbilityCard-FH"). The Drifter's prefab, which that field named for her config and
+            // every Gloomhaven card was drawn and measured on (GHCardStyle, GHCardFace), is still in misc_gui: keep it
+            __result = DrifterCardPrefab;
             if (Reported.Add("cards " + playerClass.AbilityCardArt))
                 Plugin.Log.LogInfo($"Gloomhaven classes: {playerClass.AbilityCardArt} cards are drawn with the {__result} prefab");
         }

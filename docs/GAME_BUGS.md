@@ -27,7 +27,7 @@ from 88 to 89.
 | D7 | Receivers replay some actions through their own UI (ShortRest clicks a button on whatever dialog is open) | proxies | likely | Wrong choice applied on a receiving PC |
 | D8 | Main thread changes rules state while the rules worker thread runs | `Choreographer` / element and RNG changes | likely | Timing-dependent divergence |
 | D9 | Level events run on local UI events and an 8 ms per-frame budget | `LevelEventsController` | likely | Event effects can apply at different points on different PCs |
-| D10 ✅ | "Infuse any element" without a picker uses each PC's own random generator | `CAbilityInfuse` | verified; latent (all current cards show the picker) | Different element per PC |
+| D10 ✅ | "Infuse any element" without a picker uses each PC's own random generator | `CAbilityInfuse` | verified; latent (all current cards show the picker); **fixed by the game in Steam build 26406455 (2026-11-04), our fix removed** | Different element per PC |
 | D11 | Entering a scenario advances the campaign dice outside any command | `FHGlue.SetCurrentScenario` | likely | Drift if a client skips or rolls back |
 | D12 | Prop rotations from each PC's own random generator are stored in synced state | `CAbilityCreate` etc. | confirmed | Harmless "Minor desync" noise that masks real drift (only the first minor desync is reported) |
 | D13 | Closing a story popup resumes the rules engine on that PC only | story messages | confirmed | Low |

@@ -20,6 +20,13 @@ namespace FrosthavenMods
     /// changes nothing until the next scenario (the decks were built already; blesses and curses must match them). Perks
     /// work unchanged: those that remove a -2 take the plain one and leave the reshuffling -2, as they leave the null in
     /// the standard deck; a perk removing a card the deck lacks does nothing (CCharacterClass.ApplyPerksToList).
+    ///
+    /// Steam build 26406455 (2026-11-04): Frosthaven now offers the rule itself (House Rules, same ERulesFlag bit), so our
+    /// own switch is gone. The game sets the character decks (AttackModifierDeckString), blesses and curses
+    /// (ScenarioSetup.ReducedRandomness) and the monster deck's pool at scenario load, but a monster deck rebuilt in the
+    /// scenario without a pool (CMonsterAttackModifierDeck.LoadCardPool(null), from ResetAttackModifiers) and a class
+    /// with no deck name still read ScenarioManager.HouseRulesSettings, which Frosthaven never sets: this keeps that
+    /// flag in step with the bit, so those fallbacks build the same deck.
     /// </summary>
     [HarmonyPatch]
     internal static class ReducedRandomness
