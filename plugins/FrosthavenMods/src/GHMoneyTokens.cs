@@ -192,8 +192,25 @@ namespace FrosthavenMods
         {
             if (me.OriginalType != CActor.EType.Player) return;
             me.GainLoot(endOfScenario: false, incLootTokenCount: true);
+            LootedEvent(me);
             ShowReward(me);
             Plugin.Log.LogInfo($"GHRule MoneyTokenGain card {cardId} {me.Class?.ID} gains a money token ({why}): one loot-deck draw");
+        }
+
+        /// <summary>The event Frosthaven logs for a looted money token (CActor.LootTile: SEventActorLooted, type MoneyToken,
+        /// main actor = the figure gaining the loot), which StatsDataStorage.ScrapeEventLog turns into the hero's Loot stat
+        /// row and the "gold piles looted" counts. A money token gained straight from a card or a summon's kill never lay
+        /// on a tile, so the engine logged nothing. Called right after the gain, like LootTile; every client's rules thread
+        /// runs it (as the gain).</summary>
+        internal static void LootedEvent(CActor gainer, CAbility ability = null)
+        {
+            try
+            {
+                if (gainer == null || gainer.OriginalType != CActor.EType.Player) return;
+                SEventLogMessageHandler.AddEventLogMessage(new SEventActorLooted(ScenarioManager.ObjectImportType.MoneyToken, "", false,
+                    new SEventActor.SEventActorBaseData(ESESubTypeActor.ActorLooted, gainer, gainer, ability, position: gainer.ArrayIndex)));
+            }
+            catch (Exception e) { Warn("loot stat event", e); }
         }
 
         /// <summary>Shows the draw the way Frosthaven's own scenario scripts do (CActor.ShowLastLootReward, as FH102's
