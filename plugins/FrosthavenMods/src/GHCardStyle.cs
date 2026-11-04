@@ -103,6 +103,7 @@ namespace FrosthavenMods
             try
             {
                 if (!Styled(__instance, out ECharacter model)) return;
+                GHSummonRender.MaybeRun();   // the summon portrait render, once, when BepInEx\config\gh_summon_render.txt asks
                 Load();
                 Color tint = GHClasses.ClassColours.TryGetValue(model, out Color colour) ? colour : new Color(0.45f, 0.66f, 1f);
                 tint.a = TintAlpha;

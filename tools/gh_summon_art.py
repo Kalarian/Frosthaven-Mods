@@ -15,6 +15,12 @@ inside any dark border rows/columns) is scaled to that height and its edges fade
 as a cut-out's would. The numbers per model go to summons/placement.json.
 
     python tools/gh_summon_art.py            (needs UnityPy and Pillow: pip install UnityPy Pillow)
+    python tools/gh_summon_art.py --renders DIR
+
+With --renders: DIR holds cut-out renders of the summons' 3D models (the plugin's GHSummonRender, a capture step:
+transparent PNGs). Each is placed by its own alpha box at Frosthaven's figure height and top margin (narrowed when the
+figure would be wider than the mask's clear part), no fading (a real cut-out), into mods/gloomhaven/art/summons_figure,
+which the plugin prefers; the close-up set in art/summons stays as the fallback.
 """
 
 import re
@@ -97,7 +103,53 @@ def summon_models():
     return sorted(models)
 
 
+FIGURES = ROOT / "mods" / "gloomhaven" / "art" / "summons_figure"
+
+
+def compose_figure(img, place):
+    """A cut-out render placed by its alpha box: Frosthaven's median figure height and top margin, centred clear of the
+    slant; narrowed to the clear width when wider."""
+    img = img.convert("RGBA")
+    bb = img.split()[3].point(lambda v: 255 if v > 16 else 0).getbbox()
+    if bb is None:
+        return None, None
+    fig = img.crop(bb)
+    lo, hi = spc.INSET, spc.SLANT * MASK_W
+    h = place["height"] * MASK_H
+    w = h * fig.width / fig.height
+    if w > hi - lo:
+        w = hi - lo
+        h = w * fig.height / fig.width
+    top = place["top"] * MASK_H + (place["height"] * MASK_H - h)   # a wide figure (bird, beast) stands on the same floor
+    left = (lo + hi) / 2 - w / 2
+    W, H = MASK_W * SCALE, MASK_H * SCALE
+    fig = fig.resize((max(1, round(w * SCALE)), max(1, round(h * SCALE))), Image.LANCZOS)
+    out = Image.new("RGBA", (W, H), (0, 0, 0, 0))
+    out.alpha_composite(fig, (round(left * SCALE), round(top * SCALE)))
+    return out, {"alpha_box": list(bb), "left": round(left / MASK_W, 3), "top": round(top / MASK_H, 3),
+                 "width": round(w / MASK_W, 3), "height": round(h / MASK_H, 3)}
+
+
+def figures(renders):
+    place, n = frosthaven_placement()
+    FIGURES.mkdir(parents=True, exist_ok=True)
+    placement = {"frosthaven": place, "cards_measured": n, "models": {}}
+    for f in sorted(Path(renders).glob("*.png")):
+        out, nums = compose_figure(Image.open(f), place)
+        if out is None:
+            print(f"  {f.stem}: empty render, skipped")
+            continue
+        out.save(FIGURES / f.name)
+        placement["models"][f.stem] = nums
+        print(f"  {f.stem}: box {nums['left']:.2f},{nums['top']:.2f} {nums['width']:.2f}x{nums['height']:.2f}")
+    (FIGURES / "placement.json").write_text(json.dumps(placement, indent=1), encoding="utf-8")
+    print(f"{len(placement['models'])} figures written to {FIGURES}")
+
+
 def main():
+    if "--renders" in sys.argv:
+        figures(sys.argv[sys.argv.index("--renders") + 1])
+        return
     gh, _build = find_gloomhaven()   # exits when Gloomhaven isn't installed
     models = summon_models()
     want = {f"Portrait_{m}".lower(): m for m in models}

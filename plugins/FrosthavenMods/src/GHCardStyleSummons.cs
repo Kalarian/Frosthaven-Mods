@@ -428,13 +428,19 @@ namespace FrosthavenMods
             string key = data.Model ?? data.ID ?? "";
             if (SummonPortraits.TryGetValue(key, out Sprite cached)) { composed = ComposedPortraits.Contains(key); return cached; }
             Sprite sprite = null;
+            // the rendered whole figure (art\summons_figure, tools/gh_summon_art.py --renders) first, else the close-up
+            // portrait (art\summons); both are composed to the mask
             if (!string.IsNullOrEmpty(data.Model))
-                foreach (GHClasses.Pack pack in GHClasses.Packs)
+                foreach (string folder in new[] { "summons_figure", "summons" })
                 {
-                    string dir = Path.Combine(pack.Folder, "art", "summons");
-                    if (!File.Exists(Path.Combine(dir, data.Model + ".png"))) continue;
-                    sprite = GHClasses.Picture(dir, data.Model, null);
-                    if (sprite != null) { ComposedPortraits.Add(key); composed = true; break; }
+                    foreach (GHClasses.Pack pack in GHClasses.Packs)
+                    {
+                        string dir = Path.Combine(pack.Folder, "art", folder);
+                        if (!File.Exists(Path.Combine(dir, data.Model + ".png"))) continue;
+                        sprite = GHClasses.Picture(dir, data.Model, null);
+                        if (sprite != null) { ComposedPortraits.Add(key); composed = true; break; }
+                    }
+                    if (sprite != null) break;
                 }
             if (sprite == null)
                 try { sprite = UIInfoTools.GetSummonPortrait(data.ID, data.Model, out _); } catch (Exception) { }
