@@ -106,28 +106,96 @@ def summon_models():
 FIGURES = ROOT / "mods" / "gloomhaven" / "art" / "summons_figure"
 
 
-def compose_figure(img, place):
-    """A cut-out render placed by its alpha box: Frosthaven's median figure height and top margin, centred clear of the
-    slant; narrowed to the clear width when wider."""
-    img = img.convert("RGBA")
-    bb = img.split()[3].point(lambda v: 255 if v > 16 else 0).getbbox()
+# Frosthaven's figures (summon_portrait_check over its 12 summon cards): mean luminance of the figure's pixels 63-122,
+# median 103, over a panel of 10-15; a render is brightened (or darkened) towards the median, within these limits
+FIG_LUM, LUM_MIN, LUM_MAX, GAIN_MIN, GAIN_MAX = 103.0, 80.0, 125.0, 0.8, 2.4
+BUST_HEADS = 6.6     # a bust is about this many head-centre depths tall (Torch Bearer: head in the top third)
+HEAD_CENTRE = 0.065  # an upright figure's head centre from its top, as a share of its height, when the render names no head bone
+FIG_WMIN = 0.31      # Frosthaven's narrowest figure (its banners: 0.31 of the mask's width): a thinner one is drawn larger, cut below
+
+
+def _lum(p):
+    return 0.2126 * p[0] + 0.7152 * p[1] + 0.0722 * p[2]
+
+
+def frame(img, meta):
+    """The part of a cut-out render shown, as Frosthaven frames its summons: an upright figure (taller than long) as a
+    bust, from the top of its head to about BUST_HEADS head-centre depths down (head in the top third); a beast or an
+    object by its front: a window of the box's own shape, centred on the head. Returns (box, cut_at_bottom)."""
+    alpha = img.split()[3].point(lambda v: 255 if v > 16 else 0)
+    bb = alpha.getbbox()
     if bb is None:
+        return None, False
+    x0, y0, x1, y1 = bb
+    w, h = x1 - x0, y1 - y0
+    head = meta.get("head") if meta else None
+    upright = meta.get("upright") if meta and "upright" in meta else h > 1.15 * w
+    if meta and not head:
+        return bb, False   # no head bone: an object (a banner, a totem, a sphere), drawn whole as Frosthaven's banners
+    if upright:
+        hy = head[1] if head and y0 < head[1] < y1 else y0 + HEAD_CENTRE * h
+        bottom = min(y1, y0 + max(BUST_HEADS * (hy - y0), 0.35 * h))
+        band = alpha.crop((0, y0, img.width, int(bottom))).getbbox()
+        if band:
+            x0, x1 = band[0], band[2]
+        return (x0, y0, x1, int(bottom)), bottom < y1 - 2
+    clear = (spc.SLANT * MASK_W - spc.INSET) / (FALLBACK["height"] * MASK_H)   # the box's own shape, 0.79
+    if w > clear * h:
+        # a beast or object longer than the box: its front, the box's shape, centred on the head (Frosthaven's falcon
+        # fills its box; a whole wolf narrowed to fit stood at half height)
+        hx = head[0] if head and x0 < head[0] < x1 else (x0 + x1) / 2
+        ww = clear * h
+        left = min(max(x0, hx - ww / 2), x1 - ww)
+        return (int(left), y0, int(left + ww), y1), False
+    return bb, False
+
+
+def light(fig):
+    """The figure's brightness towards Frosthaven's median (FIG_LUM), kept within its measured range."""
+    px = [p for p in fig.getdata() if p[3] > 128]
+    if not px:
+        return fig, 1.0
+    mean = sum(_lum(p) for p in px) / len(px)
+    target = min(LUM_MAX, max(LUM_MIN, mean)) if LUM_MIN <= mean <= LUM_MAX else FIG_LUM
+    gain = min(GAIN_MAX, max(GAIN_MIN, target / max(mean, 1.0)))
+    if abs(gain - 1.0) < 0.02:
+        return fig, 1.0
+    r, g, b, a = fig.split()
+    r, g, b = (ch.point(lambda v, k=gain: min(255, int(v * k + 0.5))) for ch in (r, g, b))
+    return Image.merge("RGBA", (r, g, b, a)), gain
+
+
+def compose_figure(img, place, meta=None):
+    """A cut-out render framed (frame), lit (light) and placed at Frosthaven's figure height and top margin, centred
+    clear of the slant, narrowed to the clear width when wider; a bust runs to the mask's bottom edge, as Frosthaven's."""
+    img = img.convert("RGBA")
+    box, cut = frame(img, meta)
+    if box is None:
         return None, None
-    fig = img.crop(bb)
+    fig, gain = light(img.crop(box))
     lo, hi = spc.INSET, spc.SLANT * MASK_W
-    h = place["height"] * MASK_H
+    top = place["top"] * MASK_H
+    h = (MASK_H - top) if cut else place["height"] * MASK_H
     w = h * fig.width / fig.height
     if w > hi - lo:
         w = hi - lo
         h = w * fig.height / fig.width
-    top = place["top"] * MASK_H + (place["height"] * MASK_H - h)   # a wide figure (bird, beast) stands on the same floor
+    if w < FIG_WMIN * MASK_W:   # a staff, a banner pole: as wide as Frosthaven's narrowest figure, its foot cut by the frame
+        w = FIG_WMIN * MASK_W
+        h = w * fig.height / fig.width
+        cut = True
+    if not cut:
+        top = place["top"] * MASK_H + (place["height"] * MASK_H - h)   # a wide figure stands on the same floor
     left = (lo + hi) / 2 - w / 2
     W, H = MASK_W * SCALE, MASK_H * SCALE
     fig = fig.resize((max(1, round(w * SCALE)), max(1, round(h * SCALE))), Image.LANCZOS)
+    ox, oy = round(left * SCALE), round(top * SCALE)
+    fig = fig.crop((0, 0, min(fig.width, W - ox), min(fig.height, H - oy)))   # what runs past the mask's bottom is cut
     out = Image.new("RGBA", (W, H), (0, 0, 0, 0))
-    out.alpha_composite(fig, (round(left * SCALE), round(top * SCALE)))
-    return out, {"alpha_box": list(bb), "left": round(left / MASK_W, 3), "top": round(top / MASK_H, 3),
-                 "width": round(w / MASK_W, 3), "height": round(h / MASK_H, 3)}
+    out.alpha_composite(fig, (ox, oy))
+    h = min(h, MASK_H - top)
+    return out, {"window": list(box), "bust": cut, "gain": round(gain, 2), "left": round(left / MASK_W, 3),
+                 "top": round(top / MASK_H, 3), "width": round(w / MASK_W, 3), "height": round(h / MASK_H, 3)}
 
 
 def figures(renders):
@@ -135,7 +203,9 @@ def figures(renders):
     FIGURES.mkdir(parents=True, exist_ok=True)
     placement = {"frosthaven": place, "cards_measured": n, "models": {}}
     for f in sorted(Path(renders).glob("*.png")):
-        out, nums = compose_figure(Image.open(f), place)
+        meta_p = f.with_suffix(".json")
+        meta = json.loads(meta_p.read_text(encoding="utf-8")) if meta_p.exists() else None
+        out, nums = compose_figure(Image.open(f), place, meta)
         if out is None:
             print(f"  {f.stem}: empty render, skipped")
             continue

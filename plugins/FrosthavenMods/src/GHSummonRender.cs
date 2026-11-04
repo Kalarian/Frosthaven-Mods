@@ -25,7 +25,7 @@ namespace FrosthavenMods
     /// </summary>
     internal static class GHSummonRender
     {
-        private const int Size = 768, Layer = 31;
+        private const int Size = 1024, Layer = 31;   // a bust is cropped from it: 1024 keeps it sharp
         private static bool _done;
 
         private static string FlagFile => Path.Combine(BepInEx.Paths.ConfigPath, "gh_summon_render.txt");
@@ -134,9 +134,12 @@ namespace FrosthavenMods
                     return l;
                 }
                 Vector3 right = Vector3.Cross(Vector3.up, -dir).normalized;
-                Add("Key", new Color(1f, 0.93f, 0.82f), 1.3f, dir + right * 0.8f + Vector3.up * 0.9f);    // warm, upper left of the camera
-                Add("Rim", new Color(0.70f, 0.82f, 1f), 1.1f, -dir - right * 0.6f + Vector3.up * 0.4f);   // cool, behind on the right
-                Add("Fill", new Color(0.85f, 0.85f, 0.9f), 0.35f, dir - right * 0.5f - Vector3.up * 0.2f);
+                // brighter than the first pass (its figures measured a mean luminance of 36-99 in most models, Frosthaven's
+                // 63-122, median 103): a stronger warm key and fill, and a strong cool rim to part the figure from the panel
+                Add("Key", new Color(1f, 0.93f, 0.82f), 2.1f, dir + right * 0.8f + Vector3.up * 0.9f);    // warm, upper left of the camera
+                Add("Rim", new Color(0.70f, 0.82f, 1f), 1.9f, -dir - right * 0.6f + Vector3.up * 0.4f);   // cool, behind on the right
+                Add("Rim2", new Color(0.95f, 0.9f, 1f), 1.2f, -dir + right * 0.7f + Vector3.up * 0.6f);   // a second rim on the left edge
+                Add("Fill", new Color(0.85f, 0.85f, 0.9f), 0.8f, dir - right * 0.5f - Vector3.up * 0.2f);
 
                 rt = new RenderTexture(Size, Size, 24, RenderTextureFormat.ARGB32, RenderTextureReadWrite.sRGB) { antiAliasing = 1 };
                 cam.targetTexture = rt;
@@ -149,6 +152,18 @@ namespace FrosthavenMods
                 RenderTexture.active = prev;
                 cam.targetTexture = null;
                 File.WriteAllBytes(file, ImageConversion.EncodeToPNG(tex));
+                // where the head is, for the bust crop (tools/gh_summon_art.py): its bone projected into the picture (from the
+                // top left, in pixels), and whether the model stands upright (taller than its length)
+                Transform head = HeadBone(visual.transform);
+                string headJson = "null";
+                if (head != null)
+                {
+                    Vector3 vp = cam.WorldToViewportPoint(head.position);
+                    if (vp.z > 0f) headJson = $"[{vp.x * Size:0.0}, {(1f - vp.y) * Size:0.0}]";
+                }
+                bool upright = b.size.y >= Mathf.Max(b.size.x, b.size.z) * 1.1f;
+                File.WriteAllText(Path.ChangeExtension(file, ".json"),
+                    $"{{\"model\": \"{model}\", \"head\": {headJson}, \"head_bone\": \"{head?.name}\", \"upright\": {(upright ? "true" : "false")}, \"size\": {Size}}}");
                 Color32[] px = tex.GetPixels32();
                 int opaque = px.Count(p => p.a > 16);
                 Plugin.Log.LogInfo($"Summon render: {model} -> {file} ({renderers.Count} renderers, {opaque * 100f / px.Length:0.0}% opaque)");
@@ -165,6 +180,17 @@ namespace FrosthavenMods
                 if (rt != null) { rt.Release(); UnityEngine.Object.Destroy(rt); }
                 if (root != null) UnityEngine.Object.DestroyImmediate(root);
             }
+        }
+
+        /// <summary>The model's head bone: the transform named "Head" (any case, ending the name), else the first whose
+        /// name contains "head" but isn't an end or a prop bone.</summary>
+        private static Transform HeadBone(Transform root)
+        {
+            var all = root.GetComponentsInChildren<Transform>(true);
+            return all.FirstOrDefault(t => t.name.EndsWith("head", StringComparison.OrdinalIgnoreCase) && !t.name.EndsWith("forehead", StringComparison.OrdinalIgnoreCase))
+                ?? all.FirstOrDefault(t => t.name.IndexOf("head", StringComparison.OrdinalIgnoreCase) >= 0
+                    && t.name.IndexOf("end", StringComparison.OrdinalIgnoreCase) < 0 && t.name.IndexOf("prop", StringComparison.OrdinalIgnoreCase) < 0
+                    && t.GetComponent<Renderer>() == null);
         }
 
         /// <summary>The model on the first frame of an idle clip of its animator (no time passes in a one-off render).</summary>
