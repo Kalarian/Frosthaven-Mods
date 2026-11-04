@@ -32,6 +32,7 @@ namespace FrosthavenMods
     /// - The live snapshot is rewritten in full at each of the game's autosaves in a scenario, so it always matches the
     ///   save; it is removed when the scenario's record is committed and whenever the game autosaves outside a scenario.
     /// A record is written once (its file name carries a hash of the scenario's identity and its records).
+    /// The campaign totals (CampaignStats) are committed at the same two points, so they count the same scenarios.
     /// </summary>
     [HarmonyPatch]
     internal static class StatsExport
@@ -71,6 +72,7 @@ namespace FrosthavenMods
         [HarmonyPrefix]
         private static void CommitOnEnd(EResult result)
         {
+            CampaignStats.Commit(result, "the game recorded the outcome");   // the campaign totals count it here too
             if (_staged == null) return;
             if (result.ToString() == _stagedOutcome) Commit("the game recorded the outcome");
             else Plugin.Log.LogInfo($"Battle stats: staged {_stagedOutcome} dropped (the scenario ended as {result})");
@@ -82,6 +84,7 @@ namespace FrosthavenMods
         [HarmonyPrefix]
         private static void CommitOnRetry()
         {
+            CampaignStats.Commit(EResult.Lose, "a lost scenario was retried", retry: true);
             if (_staged == null) return;
             if (_stagedOutcome == "Lose" && ReferenceEquals(ScenarioManager.CurrentScenarioState, _stagedState))
                 Commit("a lost scenario was retried");

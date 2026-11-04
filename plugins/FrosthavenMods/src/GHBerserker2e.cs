@@ -91,6 +91,7 @@ namespace FrosthavenMods
                 else
                     ScenarioRuleClient.MessageHandler(new CActorBeenHealed_MessageData(me, me, target - before, before, false, false, false, false));
                 me.CheckForCachedValuesAfterActiveBonusesUpdate();
+                StatsExtra.HealthSet(me, before, __instance, "SetHP");   // not damage, not a heal: no game event, so the stats get a row
                 Plugin.Log.LogInfo($"GHRule SetHP card {CardOf(__instance)} {Name(me)} hit points set {before} -> {target} (not damage, not a heal)");
             }
             catch (Exception e) { if (GHClasses.Reported.Add("ra sethp")) Plugin.Log.LogError("GHBerserker2e (set HP): " + e); }

@@ -18,7 +18,9 @@ namespace FrosthavenMods
 {
     /// <summary>
     /// Campaign-long battle stats: every scenario's numbers (the game's 8 rows and ours) are added to a running total per
-    /// character, and the Statistics page gets "This scenario" / "Campaign" buttons to switch the table.
+    /// character, and the Statistics page gets "This scenario" / "Campaign" buttons to switch the table. A scenario is
+    /// staged when its results screen opens and counted when the game commits the outcome (where StatsExport writes the
+    /// battle record), so the totals count exactly the scenarios that have a record.
     ///
     /// Storage: FrosthavenMods\stats\campaign-&lt;campaign name&gt;.txt in the game folder, one per campaign, plain lines
     /// ("scenario &lt;key&gt;" for each scenario already counted, "stat &lt;character&gt; &lt;name&gt; &lt;value&gt;"). Not beside the
@@ -57,7 +59,24 @@ namespace FrosthavenMods
 
         // ---- recording
 
-        /// <summary>Called by BattleStats while the scenario table is built (before our rows are added to it).</summary>
+        /// <summary>One scenario's numbers, waiting for the game to commit the outcome: what it adds to each character's
+        /// totals, its history lines and labels. Built when the results screen opens, counted at commit.</summary>
+        private sealed class Pending
+        {
+            public string File, Key;
+            public EResult Outcome;
+            public ScenarioState State;
+            public readonly List<(string Character, string Name, double Value, BattleStats.Agg Agg)> Adds = new List<(string, string, double, BattleStats.Agg)>();
+            public readonly List<string> History = new List<string>();
+            public readonly Dictionary<string, string> Labels = new Dictionary<string, string>();
+        }
+
+        private static Pending _pending;
+
+        /// <summary>Called by BattleStats while the scenario table is built (before our rows are added to it). The scenario
+        /// is staged here, not counted: the game commits an outcome later (SaveData.EndScenario), and quitting or crashing
+        /// on the results screen commits nothing, so it is counted only then (Commit, called where StatsExport writes the
+        /// scenario's battle record), and totals and records stay in step.</summary>
         internal static void Record(BattleResultDTO results, List<CPlayerStatsScenario> columns, DebriefingTableDTO vanillaTable)
         {
             try
@@ -69,25 +88,56 @@ namespace FrosthavenMods
                 _vanillaKeys = results.IndividualRewards.FirstOrDefault()?.BattleStats?.GetBattleStats().Select(b => b.NameKey).ToList() ?? new List<string>();
 
                 string key = ScenarioKey(columns);
-                if (_file == null || Counted.Contains(key)) return; // the page is built more than once per scenario
+                if (_file == null || Counted.Contains(key) || (_pending != null && _pending.Key == key && _pending.File == _file)) return; // the page is built more than once per scenario
+                var p = new Pending { File = _file, Key = key, Outcome = _outcome, State = ScenarioManager.CurrentScenarioState };
                 for (int c = 0; c < _characters.Count; c++)
                 {
                     CPlayerStatsScenario s = c < columns.Count ? columns[c] : null;
                     if (s == null) continue;
-                    Dictionary<string, double> t = For(_characters[c]);
-                    Add(t, Played, 1, BattleStats.Agg.Sum);
+                    string ch = _characters[c];
+                    p.Adds.Add((ch, Played, 1, BattleStats.Agg.Sum));
                     foreach (HeroBattleStatDTO.BattleStat b in results.IndividualRewards[c].BattleStats?.GetBattleStats() ?? Enumerable.Empty<HeroBattleStatDTO.BattleStat>())
-                        Add(t, Vanilla + b.NameKey, b.Current, BattleStats.Agg.Sum);
+                        p.Adds.Add((ch, Vanilla + b.NameKey, b.Current, BattleStats.Agg.Sum));
                     foreach (BattleStats.Row row in BattleStats.AllRows.Where(r => !r.Section))
                     {
-                        Add(t, row.Label, row.Num(s), row.Agg);
-                        if (row.Den != null) Add(t, row.Label + "/den", row.Den(s), BattleStats.Agg.Sum);
+                        p.Adds.Add((ch, row.Label, row.Num(s), row.Agg));
+                        if (row.Den != null) p.Adds.Add((ch, row.Label + "/den", row.Den(s), BattleStats.Agg.Sum));
                     }
                 }
-                AddHistory(key, results, columns);
-                Counted.Add(key);
+                AddHistory(p, key, results, columns);
+                _pending = p;
+                Plugin.Log.LogInfo($"Battle stats: scenario ({_outcome}) staged for the campaign totals; counted once the game commits it");
+            }
+            catch (Exception e)
+            {
+                Plugin.Log.LogError("Battle stats: could not update the campaign totals: " + e);
+            }
+        }
+
+        /// <summary>The game committed an outcome (called by StatsExport where it writes the battle record: SaveData.
+        /// EndScenario, or a lost scenario retried from its results screen): the staged scenario is added to the campaign
+        /// totals when the outcome is the staged one; any other outcome drops it.</summary>
+        internal static void Commit(EResult result, string why, bool retry = false)
+        {
+            Pending p = _pending;
+            _pending = null;
+            if (p == null) return;
+            try
+            {
+                // a retry counts only the loss of the scenario being retried (as StatsExport's record)
+                if (result != p.Outcome || (retry && !ReferenceEquals(ScenarioManager.CurrentScenarioState, p.State)))
+                {
+                    Plugin.Log.LogInfo($"Battle stats: staged campaign totals ({p.Outcome}) dropped (the scenario ended as {result})");
+                    return;
+                }
+                Load();
+                if (_file == null || _file != p.File || Counted.Contains(p.Key)) return;
+                foreach (var a in p.Adds) Add(For(a.Character), a.Name, a.Value, a.Agg);
+                History.AddRange(p.History);
+                foreach (var l in p.Labels) Labels[l.Key] = l.Value;
+                Counted.Add(p.Key);
                 Save();
-                Plugin.Log.LogInfo($"Battle stats: scenario added to the campaign totals ({Counted.Count} so far)");
+                Plugin.Log.LogInfo($"Battle stats: scenario added to the campaign totals ({why}; {Counted.Count} so far)");
             }
             catch (Exception e)
             {
@@ -99,20 +149,20 @@ namespace FrosthavenMods
 
         private static string Clean(string s) => (s ?? "").Replace('\t', ' ').Replace('\n', ' ').Replace('\r', ' ');
 
-        private static void AddHistory(string key, BattleResultDTO results, List<CPlayerStatsScenario> columns)
+        private static void AddHistory(Pending p, string key, BattleResultDTO results, List<CPlayerStatsScenario> columns)
         {
             ScenarioState state = ScenarioManager.CurrentScenarioState;
-            History.Add(string.Join("\t", "game", key, DateTime.Now.ToString("yyyy-MM-dd HH:mm", CultureInfo.InvariantCulture),
+            p.History.Add(string.Join("\t", "game", key, DateTime.Now.ToString("yyyy-MM-dd HH:mm", CultureInfo.InvariantCulture),
                 Clean(state?.ID), _outcome.ToString(), state?.RoundNumber ?? 0, state?.Level ?? 0));
             for (int i = 0; i < _vanillaHeaders.Count && i < _vanillaKeys.Count; i++)
-                Labels[Vanilla + _vanillaKeys[i]] = Clean(_vanillaHeaders[i].Text);
+                p.Labels[Vanilla + _vanillaKeys[i]] = Clean(_vanillaHeaders[i].Text);
             for (int c = 0; c < _characters.Count; c++)
             {
                 CPlayerStatsScenario s = c < columns.Count ? columns[c] : null;
                 if (s == null) continue;
                 string ch = _characters[c], level = (results.IndividualRewards[c].CharacterDTO?.Level ?? 0).ToString(CultureInfo.InvariantCulture);
                 void Perf(string row, double num, double? den) =>
-                    History.Add(string.Join("\t", "perf", key, ch, level, row, Num(num), den.HasValue ? Num(den.Value) : ""));
+                    p.History.Add(string.Join("\t", "perf", key, ch, level, row, Num(num), den.HasValue ? Num(den.Value) : ""));
                 foreach (HeroBattleStatDTO.BattleStat b in results.IndividualRewards[c].BattleStats?.GetBattleStats() ?? Enumerable.Empty<HeroBattleStatDTO.BattleStat>())
                     Perf(Vanilla + b.NameKey, b.Current, null);
                 foreach (BattleStats.Row row in BattleStats.AllRows.Where(r => !r.Section))
@@ -196,8 +246,17 @@ namespace FrosthavenMods
 
         // ---- the campaign table
 
-        private static double Get(string character, string name) =>
-            Totals.TryGetValue(character, out Dictionary<string, double> t) && t.TryGetValue(name, out double v) ? v : 0;
+        /// <summary>A character's campaign total, with the staged scenario folded in when it belongs to this campaign file
+        /// (the Campaign view on a results screen includes the scenario on screen; it is saved only at commit).</summary>
+        private static double Get(string character, string name)
+        {
+            double v = Totals.TryGetValue(character, out Dictionary<string, double> t) && t.TryGetValue(name, out double x) ? x : 0;
+            Pending p = _pending;
+            if (p != null && p.File == _file && !Counted.Contains(p.Key))
+                foreach (var a in p.Adds)
+                    if (a.Character == character && a.Name == name) v = a.Agg == BattleStats.Agg.Max ? Math.Max(v, a.Value) : v + a.Value;
+            return v;
+        }
 
         private static DebriefingTableDTO BuildCampaignTable()
         {
