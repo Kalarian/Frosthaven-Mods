@@ -194,28 +194,58 @@ namespace FrosthavenMods
         /// card from the owner's hand on screen, while it sits in the receiver's: "Unable to find attached card UI to
         /// destroy", and the game's error screen. Frosthaven never hands cards between heroes, so the path was never
         /// walked. A supply card not in this hand is removed from whichever hand holds it.</summary>
+        /// <summary>Also the supplier's OWN pack (a 2e Sawbones holding a Medical Pack given to her, played as one of her
+        /// round cards; long play 2026-11-04 sessions 20261104-053110/-054642): the engine's MoveAbilityCardToPile sends
+        /// SupplyCardUsed as soon as the pack's action ends, and Choreographer.Handle_SupplyCardUsed destroys its card UI
+        /// in her hand at once. The next ActionSelection re-shows the hand (CardsHandUI.SetMode, CardActionsCommand.NONE):
+        /// selectedCardsUI is built from the card UIs still there, so only the other round card is found;
+        /// CardsActionControlller.Init -> ReloadState can't match the played pack (GameState.GetPlayedCards names it),
+        /// _secondCard is null, so it calls Finish(): phase None, no half offered, every click refused ("early due to phase
+        /// type": IsActionAvailable false) under the normal "Activate alternate half of the remaining card" help box. The
+        /// card UI now waits for the end of the acting hero's turn whichever hand holds it.</summary>
         [HarmonyPatch(typeof(CardsHandUI), nameof(CardsHandUI.DestroyCardUI))]
         [HarmonyPrefix]
         private static bool FromItsHolder(CardsHandUI __instance, CAbilityCard abilityCard)
         {
-            if (abilityCard == null || !abilityCard.SupplyCard || __instance.AllCards.Any(x => x.AbilityCard == abilityCard)) return true;
-            CardsHandUI holder = Singleton<CardsHandManager>.Instance?.cardHandsUI?.FirstOrDefault(h => h != null && h != __instance && h.AllCards.Any(x => x.AbilityCard == abilityCard));
+            if (abilityCard == null || !abilityCard.SupplyCard) return true;
+            CardsHandUI holder = __instance.AllCards.Any(x => x.AbilityCard == abilityCard) ? __instance
+                : Singleton<CardsHandManager>.Instance?.cardHandsUI?.FirstOrDefault(h => h != null && h != __instance && h.AllCards.Any(x => x.AbilityCard == abilityCard));
             if (holder == null) return true;
             // used mid-turn by the hero acting: its card stays on screen until that turn ends. Removed at once, the turn's
             // card controller lost the first card played and offered no half of the second (the turn locked up)
-            if (holder.PlayerActor != null && GameState.CurrentActor == holder.PlayerActor)
+            if (holder.PlayerActor != null && GameState.CurrentActor == holder.PlayerActor && InTurn())
             {
+                Plugin.Log.LogInfo($"GHRule SupplyCardUiAfterTurn card {abilityCard.ID} {holder.PlayerActor.GetPrefabName()}'s used {abilityCard.Name} stays on screen until the turn ends (the turn's card controller still needs it)");
                 CoroutineHost.Get().StartCoroutine(AfterTurn(holder, abilityCard));
                 return false;
             }
+            if (holder == __instance) return true;
             holder.DestroyCardUI(abilityCard);
             return false;
+        }
+
+        /// <summary>A hero's turn still running (the end-turn, end-round and card-selection phases are past it).</summary>
+        private static bool InTurn()
+        {
+            switch (PhaseManager.PhaseType)
+            {
+                case CPhase.PhaseType.EndTurn:
+                case CPhase.PhaseType.EndRound:
+                case CPhase.PhaseType.SelectAbilityCardsOrLongRest:
+                case CPhase.PhaseType.MonsterClassesSelectAbilityCards:
+                case CPhase.PhaseType.StartRoundEffects:
+                case CPhase.PhaseType.PlayerExhausted:
+                case CPhase.PhaseType.None:
+                    return false;
+                default:
+                    return true;
+            }
         }
 
         private static System.Collections.IEnumerator AfterTurn(CardsHandUI holder, CAbilityCard card)
         {
             CActor actor = holder.PlayerActor;
-            while (GameState.CurrentActor == actor && holder != null) yield return null;
+            while (holder != null && GameState.CurrentActor == actor && InTurn()) yield return null;
             if (holder != null && holder.AllCards.Any(x => x.AbilityCard == card)) holder.DestroyCardUI(card);
         }
 
