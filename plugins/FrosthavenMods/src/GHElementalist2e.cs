@@ -367,6 +367,17 @@ namespace FrosthavenMods
                 string what = __instance.HasInfusedAnElement && picked.Count > 0
                     ? "infuses " + string.Join("/", picked.Select(e => $"{e} ({ElementInfusionBoardManager.ElementColumn(e)})"))
                     : "declined (no element infused)";
+                // Stats: an "as strong" infusion (ElementInfusionBoardManager.Infuse(..., asStrong: true)) only sets the
+                // column (SetElementInstantly) and adds no SEventElement, the event StatsDataStorage.ScrapeEventLog turns
+                // into the hero's Infusions row (the queued path, ProcessEndTurnInfusions, adds one per element). Add
+                // the same event the queued path adds. Runs on every client's rules thread like the infusion itself.
+                if (__instance.HasInfusedAnElement && __instance.TargetingActor != null)
+                {
+                    CActor a = __instance.TargetingActor;
+                    foreach (var e in picked.Where(e => ElementInfusionBoardManager.ElementColumn(e) == ElementInfusionBoardManager.EColumn.Strong))
+                        SEventLogMessageHandler.AddEventLogMessage(new SEventElement(ESESubTypeElement.Infused, e, a.Class?.ID, a.Type, false,
+                            a.Tokens?.CheckPositiveTokens, a.Tokens?.CheckNegativeTokens));
+                }
                 if (primed) Plugin.Log.LogInfo($"GHRule Primed card 0 Primed: {who} {what}");
                 else
                 {
