@@ -80,18 +80,17 @@ card's 2e wording; Xipe's `GH2E_X_*` keys are no longer used.
   uses per action this way), so it ends after your next attack ability instead of lasting the round (Xipe). TEST: every
   target of a multi-target attack gets the +1 (the tracker ends the bonus on the first target; the attack summary is
   computed before that, so it should hold).
-- 21 Defensive Tactics: APPROXIMATION / NEEDS PLUGIN. Frosthaven has no trigger on "you gain Shield or Retaliate from a
-  card"; the top is a persistent Shield 1 + Retaliate 1 (Xipe; the 1st edition Defensive Tactics shape), so it also
-  applies in rounds where you gain neither. Card text as printed.
+- 21 Defensive Tactics: BUILT (GHBruiser2e, card 32021: Shield 1 + Retaliate 1 only from the first shield/retaliate
+  gained from his ability card or modifier each round to the round's end; proof: GHRule DefensiveTactics card 32021
+  seen in game, row Bruiser-07). Old note: Frosthaven has no trigger on "you gain Shield or Retaliate from a card".
 - 22 Run Through: the enhancement hex is beyond the line (8,0,E; Xipe put it on the last red hex 6,0). Undamaged as
   above. The bottom push carries the Immobilize (Conditions on the push).
 - 23 Immovable Phalanx: the 1st edition toggle bonus, plus Restriction OncePerTurn ("once each turn"), icon
   Positive_Damage_Move.
-- 24 Let Fly: APPROXIMATION / NEEDS PLUGIN. "Each enemy occupying a hex the target enters suffers damage 4 and Wound":
-  Frosthaven's push has no hook for the figures the pushed target passes through. Written as Xipe read it, damage 4 +
-  Wound on all enemies adjacent to the target, in the shape the 1st edition Cragheart's Blind Destruction passed with
-  (inline damage sub-ability with AllTargetsAdjacentToParentTargets). TEST: whether the damage reads the target's hex
-  before or after the push.
+- 24 Let Fly: BUILT (GHBruiser2e.AfterForced, push marker `GH2E_PushPathDamage: 4`: damage 4 + Wound to each enemy
+  on the hexes of the push's real path; the old adjacent-to-target stand-in is gone). Proof pending: GHRule
+  PushPathDamage seen once with 0 enemies on the path and card -9 (the inline push has no card; since 2026-11-04 the
+  line logs card 32024; row Bruiser-08 bench PASS doesn't show a hit); bench with an enemy on the push path.
 - 25 Selfish Retribution: XP rule as above; Xipe's flat XP 1 on the bottom removed.
 - 26 Frenzied Onslaught: Heal X now Filter Self (Xipe had none).
 - 27 Crippling Offensive: the top is not lost (Xipe had it lost). Muddle target all range 1 unmarked.
@@ -101,8 +100,9 @@ card's 2e wording; Xipe's `GH2E_X_*` keys are no longer used.
   (CDuringActionAbilityActiveBonus_TriggerAbilityOnAttacked.OnBeingAttackedPostDamage). No Frosthaven card moves the hero
   on an enemy's turn: **the riskiest shape of the class, bench it first** (move on a monster's turn; push an ally).
   Fallback if it misbehaves: keep the Shield 2 and drop the reaction. Bottom: +1 to every push and pull is Frosthaven's
-  BuffForcedMovement (Snowdancer's Gathering Force, BuffValue 1). NEEDS PLUGIN: "after a push/pull of an enemy, it and
-  all enemies adjacent to it suffer damage 1" is text only. Icons Positive_Attack_Enemy_Move (reaction),
+  BuffForcedMovement (Snowdancer's Gathering Force, BuffValue 1). "After a push/pull of an enemy, it and all enemies
+  adjacent to it suffer damage 1": BUILT (GHBruiser2e.AfterForced while BForcedMoveBuff is active; proof: GHRule
+  BruteForce card 32028 seen in game, row Bruiser-09). Icons Positive_Attack_Enemy_Move (reaction),
   Positive_ForceMove_Damage (bottom).
 - 29 Face Your End: exact. A ConditionalOverride whose filter compares HP (`Vars: ValidateLowerHP: target.Health <
   self.Health`, Frosthaven's filter Vars with target and self, as Metal Mosaic's Heat Conduction); Xipe had a fixed
@@ -136,7 +136,7 @@ All 12 perks from the "Inox Bruiser" sheet, 18 checks. Names made up in BRUTE_PE
 3. **Plugin: Let Fly push collision**: damage 4 + Wound to each enemy in a hex the pushed target enters. Now: enemies
    adjacent to the target.
 4. **Plugin: Brute Force bottom damage**: after you push/pull an enemy at least one hex, damage 1 to it and every enemy
-   adjacent to it. Now text only.
+   adjacent to it. BUILT (GHBruiser2e.AfterForced, GHRule BruteForce).
 5. **Plugin/modifier: Spiked Hide perk card** (rolling card that stays in the active area until an adjacent enemy's
    attack, then Retaliate 2 for that attack).
 6. **Mastery: "kill an enemy you pushed or pulled that round, in 3 different scenarios"** (a plugin tag like the Red

@@ -55,9 +55,9 @@ card below) and the engine code (decompiled ScenarioRuleLibrary), so every "veri
   match). Verify the bonus lands on the ally, not on the Spellweaver.
 - **Dancing Gales** top: each consume grants a whole ability on a Null placeholder (Strengthen self before the attack; an
   extra Attack 2, Range 3, Muddle after it).
-- **Warm Up** top: APPROXIMATION + NEEDS PLUGIN. One-use persistent toggle +1 Attack bonus (Tidal Blast's IsToggleBonus
-  BuffAttack); the "next attack ability performed from an action with [lost]" condition is the player's to honour:
-  Frosthaven's BuffAttack never checks requirements (CActiveBonus.RequirementsMet isn't called for attack buffs).
+- **Warm Up** top: **BUILT** (GHSpellweaver2e, "GHRule WarmUp"; proof: row Spellweaver2-25, seen for 32418): no
+  toggle; the +1 lands only on the next attack ability of an action with [lost], on all its attacks, the slot spent at
+  its end. (Was: a toggle the player had to honour; Frosthaven's BuffAttack never checks requirements.)
 - **Elemental Rays** bottom: condition-only ability: Curse (the enhancement mark sits on it) with `Condition: Stun`
   (the 1st edition port's Lull into Oblivion writes a second condition that way), 3 targets, Range 3.
 - **Chromatic Explosion** top: the heal is a plain sub-ability of the area attack with Filter Ally: the engine's
@@ -68,9 +68,10 @@ card below) and the engine code (decompiled ScenarioRuleLibrary), so every "veri
   second one-use ShieldIncomingAttacks (Shield 0, hidden) added on the same ally as a sub-ability by the consume
   override, whose pop on that next attack deals 3 to the attacker (Obsidian Shield's TriggerOnPopAbilities). Bench.
 - **Freezing Vortex** top: the kill is a sub-ability of the area attack (the 1st edition port's Impending End: Kill, Filter
-  Health "<= 2"); as above it takes every enemy in the area at 2 or fewer hit points after the attack. NEEDS PLUGIN: the
-  1-hex obstacle in each killed enemy's featureless hex is text only (no Frosthaven shape creates an obstacle on every hex
-  a multi-target kill emptied; Xipe's merged create filled the attack's own tiles). Bottom: the 1st edition Black Hole
+  Health "<= 2"); as above it takes every enemy in the area at 2 or fewer hit points after the attack. The 1-hex
+  obstacle in each killed enemy's featureless hex: **BUILT** (MiscVars GH2E_ObstacleOnKill on the kill;
+  GHSpellweaver2e places FrozenFistObstacle, "GHRule FreezingVortex"; row Spellweaver2-27 closed on code reading only:
+  proof pending, never logged in game). Bottom: the 1st edition Black Hole
   bottom's shape (Pull, Range 4, all targets, PullTowardsTile), Pull 3; whether the range-4 circle is measured from the
   designated hex as printed is the engine's PullTowardsTile behaviour (as Black Hole).
 - **Inferno**: top "all enemies within 2 hexes" = Range 2, all targets, TreatAsMelee; the ally damage (a mandatory "!"
@@ -82,14 +83,15 @@ card below) and the engine code (decompiled ScenarioRuleLibrary), so every "veri
 - 10 perks, 18 marks; the linked two-box perk is one perk with Cost 2 (as the Scoundrel's Cloak of Invisibility).
 - Wild Weave: new AMC_GH2E_Spellweaver2_Wild_P0 (+0, infuse any with the picker, as AMC_ConsumeInfuseWild's infusion).
 - Frostfire: new AMC_GH2E_Spellweaver2_FireIce_P2 (+2, Fire or Ice picker, as Frosthaven's AMC_FireAir_P1).
-- Spent Power: NEEDS PLUGIN. AMC_GH2E_Spellweaver2_Lost_P1 is a plain +1; the "+2 more if drawn during an action with
-  [lost]" needs the plugin (no attack modifier can see the current action's pile).
+- Spent Power: **BUILT** (GHSpellweaver2e: AMC_GH2E_Spellweaver2_Lost_P1's +1 becomes +3 when drawn during an action
+  with [lost], "GHRule SpentPower card 0"; proof: row Spellweaver2-28, seen in game).
 - Thunderclap uses gh_crossover's AMC_Stun_P1, Hex Frosthaven's AMC_Curse_P1.
 - Vanishing Ward (once per scenario, negate damage by gaining Invisible + Stun): Frozen Fist perk 11's hidden optional
   PreventFirstDamage (one use) + Metal Mosaic perk 10's AbilityData (Conditions [Invisible, Stun]) performed on the trigger.
   Verify on the bench (optional prompt, conditions applied).
-- Etheric Bond (short rest: recover Reviving Ether from the discard first): NEEDS PLUGIN. Flags [Passive] only; the plugin
-  has no implementation for the 1st edition perk either (gh_crossover's comment says "answered by the plugin").
+- Etheric Bond (short rest: recover Reviving Ether from the discard first): **BUILT** for the 2nd edition
+  (GHSpellweaver2e, "GHRule EthericBond card 0"; proof: row Spellweaver2-29, seen in game). The 1st edition perk
+  (Reviving Ether 20063) still has no implementation (outside this pack).
 - Arcane Blessing (Bless at the end of a turn with a lost action): Geminate perk 7's lost-action trigger leaves a hidden
   round marker (MiscVars GH2E_LostActionThisTurn); a persistent EndTurnAbility bonus whose Requirements look for the
   marker gives the Bless at the end of that turn. Bench.

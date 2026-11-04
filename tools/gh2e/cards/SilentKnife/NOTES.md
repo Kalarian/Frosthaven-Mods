@@ -64,9 +64,10 @@ Engine facts used (read in the decompiled `ScenarioRuleLibrary.dll`, game build 
   Untested; adjacency is read after the first attack (a target killed by it is judged as it lies). No mark on either
   Attack 2 (Xipe had marks). Bottom Attack 3 **SquareEnhancements** (printed square).
 - **24 Spring the Trap**: top = Blinkblade Systems Reboot (IgnoreStun + RemoveConditions All), the heal also
-  IgnoreStun. Bottom (approximation + NEEDS PLUGIN): no designation before the move; after Move 5 Jump, `MoveTrap`
-  takes any trap within range 6 to an empty hex adjacent to you (MoveTrapRange 1 from the mover). Springing it on an
-  enemy in that hex + XP 1 is impossible (traps only move to empty hexes) - NEEDS PLUGIN.
+  IgnoreStun. Bottom: **BUILT** (GHSilentKnife, MiscVars GHDesignateAdjacentTrap / GHMoveTrapOntoEnemy: the adjacent
+  trap is designated before the move, relocated after it, and a relocation onto an enemy springs it with XP 1).
+  Row SilentKnife-09 closed by code only; GHRule SpringTheTrap card 32324 seen only with 0 traps designated, so the
+  relocation and the spring on an enemy are proof pending.
 - **25 Visage of the Inevitable**: top Attack 4 **SquareEnhancements** (printed square). Disarm + XP 1 by override;
   Invisible on self as a sub-ability behind a SubAbility requirement counting flanked-and-isolated targets
   (Deepwraith Morbid Camouflage shape; Xipe's self-Invisible override couldn't work). Bottom Poison all adjacent
@@ -82,8 +83,8 @@ Engine facts used (read in the decompiled `ScenarioRuleLibrary.dll`, game build 
   mark (Xipe had one).
 - **28 Watch it Burn**: top: Move 3 Jump + XP 1 only if >= 3 enemies were targeted (Shattersong Din of Battle's
   `ActorsTargetedByAbility` sub requirement; TreatAsNonSubAbility as Frosthaven's sub-ability moves); no mark on the
-  Attack 2. Bottom (NEEDS PLUGIN): Attack 5 [diamond] as printed (Xipe: Move 3), but **as an ordinary bottom action**:
-  "play from your hand as an extra action" has no Frosthaven form.
+  Attack 2. Bottom: Attack 5 [diamond] as printed; "play from your hand as an extra action" is **BUILT**
+  (GHSilentKnife.OfferWatchItBurn/AskWatchItBurn; proof: GHRule WatchItBurn card 32328 seen, row SilentKnife-10).
 
 ## Perks (perks.py)
 
@@ -107,7 +108,7 @@ Engine facts used (read in the decompiled `ScenarioRuleLibrary.dll`, game build 
 
 Empty: Dark is infused twice (Special Mixture, Smoke Bomb), Fire twice (Flintlock, Watch it Burn); none 4+.
 
-## NEEDS PLUGIN (summary)
+## Plugin rules (summary; all BUILT, none open as of 2026-11-04)
 
 Dance of Daggers negating added effects (and a real Attack 2 counter). Built in GHSilentKnife.cs (rest-b, 2026-11-02):
 Practiced Reflexes optional trap skip, Trickster's Reversal +X, Gruesome Advantage (Poison before the hit, after the

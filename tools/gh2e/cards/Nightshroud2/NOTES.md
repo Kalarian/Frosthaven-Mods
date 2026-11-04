@@ -7,7 +7,7 @@ key; marks, lost icons and XP were compared with the sheet by script: all match 
 
 ## The two class systems
 
-### Tear tokens = Deathwalker shadows (APPROXIMATION, NEEDS PLUGIN for the rest)
+### Tear tokens = Deathwalker shadows (rest BUILT in GHTears.cs, see the 2026-11-02 night section; only the look stays a shadow, user decision A5)
 
 A Tear is Frosthaven's Deathwalker shadow (`CObjectShadow`, placed by `CreateShadow`): a prop in a hex that leaves the
 hex empty and walkable, exactly the class mat's "hexes with only a Tear in them are empty and not negative". Engine
@@ -26,7 +26,8 @@ shadow-marked-enemy death hook and `GetShadowTilesInRange(excludeUsed)` look for
 
 What differs:
 - **Limit**: the engine caps shadows at 5 (hard-coded in `CAbilityCreateShadow`, the player removes extras), the class
-  mat at 2. A Deathwalker in the same party shares the pool. NEEDS PLUGIN (cap 2 for Nightshroud2ID).
+  mat at 2. A Deathwalker in the same party shares the pool. BUILT (GHTears.cs two-Tear limit, her own Tears only;
+  proof: GHRule Tears "two-Tear limit" seen in game, e.g. cards 32907, 32919; rows Nightshroud2-01..04).
 - **Looks**: Tears look and are named like shadows (the help box says "place shadows":
   `FH/GUI_PLACE_SHADOWS_HELPBOX`; the card texts say "Tear").
 - **Tear hexes in area diagrams** (01, 07, 17, 19, 26, 28): the engine can't aim a placement at one hex of a rotated
@@ -34,9 +35,10 @@ What differs:
   or 1 for Into the Night); 28 places two. A text line on the card (`GH2E_Nightshroud2_TEARHEX*`) says so; the area
   diagram shows no Tear hex.
 - **Class-mat Tear rule** "whenever you enter a hex with a Tear during an ability, you may remove it to lose Invisible
-  at the end of the ability": NEEDS PLUGIN (see Invisible).
+  at the end of the ability": BUILT (GHTears.cs enter-a-Tear RemoveShadow offer; proof: GHRule Tears "entered a Tear
+  ... may remove it to lose Invisible" and TearRemoved seen in game, e.g. card 32901).
 
-### Invisible as a permanent class state: NEEDS PLUGIN (no data shape)
+### Invisible as a permanent class state: BUILT (GHNightshroud.cs, rules 1-6; proof: GHRule NightshroudInvisible seen in 942-session index, rows Nightshroud2-01..04; the paragraph below is the pre-plugin history)
 
 Not in the data at all: no card is in play from the scenario start, and Frosthaven has no "can't attack while
 Invisible" restriction. Today the class plays as a normal class: it is not Invisible at the start, can always attack,
@@ -71,12 +73,15 @@ list text `GH2E_Nightshroud2_26_B`) and Swallowed by Night bottom (a persistent 
 - **05 Swallowed by Fear** top: a Kill on the attack's target when it is alive with 2 or fewer HP (normal, elite and
   boss: the card names no exception, user decision A9).
 - **06 Dancing Shadows** top: the Geminate Voice of Salvation enemy aura (Attack -1, range 2, round).
-- **08 Black Knives** top: "+1 Attack on the second attack if the first kills": text only, **NEEDS PLUGIN**.
+- **08 Black Knives** top: "+1 Attack on the second attack if the first kills": BUILT (GHTears.BlackKnives, prefix on
+  CAbilityAttack.AttackActor); proof pending: GHRule BlackKnives never seen in game yet (row Nightshroud2-16 was closed
+  on other rules), bench request needs-plugin-1104.
 - **09 Enervating Wound** bottom: a one-use death aura on enemies within range 2; the Heal 2 goes to
   `TriggerAbility.TargetingActor` (the killer, you or an ally; TriggerAbility is the cause of death in
   SetupTriggerContext). The bonus Vars let a death spend the card only when that killer is missing hit points.
 - **10 Nightfall** top: Muddle + Curse when the pushed target **ends** the push on a Tear (a Tear passed through isn't
-  seen); the hazardous terrain damage is text only (**NEEDS PLUGIN**: a scenario-level value and a push-path test).
+  seen); the hazardous terrain damage: BUILT (GHTears.cs push-path test GH2EPushTear + Nightfall damage =
+  ScenarioHazardousTerrainDamage; proof: GHRule PushPathTear and TearDamage card 32910 seen, row Nightshroud2-18 PASS).
 - **11 Empowering Void** top: Deepwraith Crippling Terror's aura (BasedOnVarsCondition, distance to
   `BespokeBehaviour.m_Actor` <= 1).
 - **12 Marked for Death** top: a persistent `BuffIncomingAttacks` bonus on the enemy (+2 Attack, advantage, only from
@@ -93,8 +98,9 @@ list text `GH2E_Nightshroud2_26_B`) and Swallowed by Night bottom (a persistent 
   first Tear's hex and its neighbours; Teleport2 3 onto a Tear (with the two-Tear limit only the new ones remain), then "double the attack value" = the 1st edition Empowering Void's
   scalar buff (Attack 2, AbilityStrengthIsScalar) with two XP slots.
 - **16 Prepare for the Kill** top: no trigger on removing a shadow exists: a once-only DuringTurnAbility toggle (the
-  1st edition Wings of the Night fix shape): Strengthen + Damage 2 on adjacent enemies. **NEEDS PLUGIN** for the
-  trigger (fire it when the Nightshroud removes a Tear).
+  1st edition Wings of the Night fix shape): Strengthen + Damage 2 on adjacent enemies. Trigger BUILT (GHTears.cs: a
+  persistent marker, fired on each removal of her Tears; proof: GHRule PrepareForTheKill card 32916 seen, row
+  Nightshroud2-22).
 - **17 Lurking Ruin** top: advantage aura vs poisoned targets (Barbaric Yawp + Crippling Terror's condition test).
   Bottom: Heal 1 for you/allies after each attack ability (DuringActionAbilityOnAttackAbilityFinished aura) whose
   targets include an enemy within 2 hexes of you (bonus Vars on TriggerAbility.ActorsTargeted).
@@ -156,7 +162,8 @@ list text `GH2E_Nightshroud2_26_B`) and Swallowed by Night bottom (a persistent 
 
 - **packcheck.py**: done by the lead (Teleport2 in PLUS_ONE; CreateShadow / RemoveShadow in KIND_KEYS); 12 and 19
   carry their printed squares again.
-- **Plugin (NEEDS PLUGIN rules)**: the Invisible class state (rules 1-6 above, with the Shadowstrike and Swallowed by
+- **Plugin rules, all BUILT since 2026-11-02** (GHNightshroud.cs, GHTears.cs, GHSafeguard.cs; Black Knives proof
+  pending): the Invisible class state (rules 1-6 above, with the Shadowstrike and Swallowed by
   Night markers); the Tear cap of 2 (shadow cap is 5) and the enter-a-Tear removal; Prepare for the Kill's
   "on removing a Tear" trigger; Black Knives' second-target +1 after a kill; Nightfall's hazardous damage and push-path
   Tear test; Swallowed by Night's exhaust when it goes to the lost pile; a real Safeguard condition.
@@ -168,7 +175,9 @@ list text `GH2E_Nightshroud2_26_B`) and Swallowed by Night bottom (a persistent 
 packcheck 0 problems / 0 warnings, rulecheck 43 ok, no gh_port warnings, no missing text keys).
 - Perk Lingering Doom: modifier rewritten, `AMC_GH2E_Nightshroud2_KillCurse_P1` is now +1 with a self NullTargeting (Frosthaven's AMC_Resonance_P1) whose OnAbilityEnded PerformVars (as AMC_ShowNextAbilityCard_P0) calls the game's own `CustomAbility.AddCurseModifiersToEnemyMonsterDecks(1)` (Pain Conduit Redemption) only when the attack's target `IsDead` (an AddModifiersToMonsterDeck ability on a modifier card stops the game when drawn). Exact; bench: the curse comes on a kill and not otherwise.
 - Perk Torn Veil: modifier rewritten, `AMC_GH2E_Nightshroud2_Tear_P0` is now +0 with a top-level Choose (Frosthaven's AMC_PushOrPull2_R) whose one option is the CreateShadow adjacent to the target (a CreateShadow ability on a modifier card stops the game when drawn; a Choose's chosen option runs as an ordinary ability, as AMC_ImproveTrapDamage2OrHeal2_P0's Null options). The Tear can be skipped (printed: mandatory). Help text GH2E_Nightshroud2_TEAR_HELP. Bench it.
-- 2026-11-01: the perk modifiers built on a Choose inside a modifier card are plain Frosthaven cards for now (NEEDS PLUGIN): Sedation's self-Disarm option stopped the game ('Invalid targeting type', 2e rerun 10:47), and the same untested shape was in every Choose modifier. Each perk now gives only its number, never worse than not taking it.
+- 2026-11-01 (superseded: BUILT 2026-11-02, Torn Veil's Tear runs through GHModifierAbilities.cs, Shadow Hop is a
+  ControlActor modifier; proof: GHRule ModifierAbility AMC_GH2E_Nightshroud2_Tear_P0 / _Teleport2_R seen, row
+  Nightshroud2-29 PASS): the perk modifiers built on a Choose inside a modifier card were plain Frosthaven cards: Sedation's self-Disarm option stopped the game ('Invalid targeting type', 2e rerun 10:47), and the same untested shape was in every Choose modifier. Each perk now gives only its number, never worse than not taking it.
 
 ## 2026-11-02: modifier abilities and Safeguard
 

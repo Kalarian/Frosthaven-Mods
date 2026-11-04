@@ -113,7 +113,8 @@ MustEndOnSpecificTiles`, Trapper Lure of the Snare's shape).
   - Bottom: Poison + Plague on one enemy adjacent to a poisoned ally (custom target list), then the mandatory "remove
     Poison from that ally" as a sub-ability on a poisoned ally adjacent to that enemy (printed order).
 - **14 Sickening Strength top:** Strengthen only. "May suffer 2 damage to immediately play one card from their hand"
-  needs another player's extra card play. Text only, NEEDS PLUGIN.
+  needs another player's extra card play. BUILT (GHPlagueherald2e.cs SickeningStrength, templates PH2_SickDamage /
+  PH2_SickPlay; proof: GHRule SickeningStrength card 33014 "suffers Damage 2 and plays one card" seen in game).
 - **15 Rot Maggots bottom:** an `EndTurnAbility` bonus with 4 slots (XP on slots 2 and 4), 1 damage per Plague.
 - **17 Cloying Miasma bottom:** a round attack aura with `AttackHasAdvantage`, whose bonus filter names a target with
   Plague (1st edition Doomstalker's Expose, IsDoomed). UNVERIFIED that the aura passes the target filter.
@@ -141,13 +142,15 @@ MustEndOnSpecificTiles`, Trapper Lure of the Snare's shape).
 - **24 Mass Extinction top:** chain of kill-gated follow-up attacks (Attack 6, 8, ... 18, XP 1 each) on another enemy
   with Plague, eight attacks deep (GHNestedSubAbilities queues any depth).
 - **25 Tainted Offering top:** the bought Attack 2 is made from your own hex, not from the ally's.
-  APPROXIMATION / NEEDS PLUGIN.
+  Now BUILT: made from the poisoned ally's hex (GHPlagueherald2e.cs, TargetingOverrideArrayIndex; proof: GHRule
+  FromAllyHex seen, row Plagueherald2-21 PASS night47).
 - **26 Creeping Lethargy bottom:** a one-use damage negation (`PreventDamage: -1`, the Protective Blessing value,
   `XPTracker: [0]`) on one adjacent ally with Poison, for the round.
 - **27 Convert the Flock:**
   - Top: control all normal/elite enemies with Plague for Move 2, Attack 5 + Poison + Plague (class supply, GHPlague).
   - Bottom: the target pick takes an enemy with Poison or Plague (filter Vars). XP 1 on a kill (`GainXP`). The optional
-    Teleport to its hex is not built (NEEDS PLUGIN).
+    Teleport to its hex: NOT NEEDED as a plugin, done in data (kill-gated skippable BTeleport, IsValidTeleportTile =
+    the killed enemy's tile, Infuser shape; proof: row Plagueherald2-25 bench PASS night26).
 - **29 Xorn's Embrace:**
   - Top: one control over all allies with Poison, each granted Attack 3 Range 3, then Heal X = DamageInflictedThisAction
     (Geminate's Hirudotherapy) with IgnoreTokens. Untested with several allies.
@@ -164,7 +167,8 @@ MustEndOnSpecificTiles`, Trapper Lure of the Snare's shape).
   second heal, not +1 on the rest heal.
 - **Xorn's Last Gift (2 linked boxes):**
   - Built as a once-per-scenario toggle: during your turn, control one enemy with Plague for one turn.
-  - "When it would die" and "adding Plague to its attacks" are NEEDS PLUGIN (there is no pre-death hook).
+  - "When it would die" and "adding Plague to its attacks": BUILT (GHPlagueherald2e.cs, engine on-death path, once
+    each scenario via GH2EXornUsed; proof: GHRule XornsLastGift seen 12x, row Plagueherald2-30 PASS night27).
 - **Masteries:** none written (no existing pattern for either). Plugin mastery tags are wanted.
 
 ## Shared changes wanted

@@ -17,8 +17,8 @@ the converted files: all 30 match. Square marks on Attack (Relentless Offensive 
 - **"Your attacks" in a Doom** = `BuffIncomingAttacks` filtered `PlayerClasses: Doomstalker2ID` (1st edition Rain of
   Arrows). **"Your summons"** = `ActorType: Summon` + `Summoner: [Doomstalker2ID]` (CAbilityFilter.CheckSummoner: the
   summon's summoner class), so other players' summons get nothing.
-- **"Your summons focus on this enemy"** (The Hunt Begins, Give Chase, Walking Bastion, Charging Beast): text only.
-  Frosthaven's summons are steered by the player, so the player can follow it. **NEEDS PLUGIN** for a real focus rule.
+- **"Your summons focus on this enemy"** (The Hunt Begins, Give Chase, Walking Bastion, Charging Beast): **BUILT**
+  (GHDoomstalker2e.SummonTurn, "GHRule DoomFocus"; proof: row Doomstalker2-04, seen in game for 32707/32712/32717/32725).
 - **Granting summons abilities**: Frosthaven's Command the Wretched shape (ControlActor, `Range: 99`,
   `Filter: TargetType: OwnSummon`, `ControlActorType: Player`). "This attack must target the target of the
   Doomstalker's attack" = the Eye of the Void filter (`TargetTargetedByCasterPreviousAbility` + `SpecificAbilityNames`)
@@ -54,8 +54,8 @@ the converted files: all 30 match. Square marks on Attack (Relentless Offensive 
   (Leaper's MoveOverride form with Sturdy Boots' flag; unverified on a summon); "last in initiative order for monster
   focus" = Frosthaven's Snow Fox (`AdjustInitiative: 200`, `FocusInitiative`), exact.
 - **12 Give Chase** top: "summons +2 Move and Jump; focus on this enemy" has no doom shape (doom bonuses sit on the
-  monster). **NEEDS PLUGIN.** The doom carries a +0 summon-attack bonus only so it has an ability (token and status row
-  work); the text is printed.
+  monster). **BUILT** (GHDoomstalker2e.GiveChaseMove, "GHRule GiveChase", + DoomFocus; proof: row Doomstalker2-11,
+  seen for 32712). The doom carries a +0 summon-attack bonus only so it has an ability (token and status row work).
 - **13 Feral Aid**: Attack 2 top / Attack 3 bottom as printed (Secretariat swaps them). Top conditional =
   Frosthaven's Decaying Will (`TargetAdjacentSummonsOfCaster > 0`), exact.
 - **14 Fierce Fighter**: Battle Boar ignores Retaliate = Frosthaven's Flesh Fiend (`BlockRetaliate`). Bottom: round
@@ -74,8 +74,9 @@ the converted files: all 30 match. Square marks on Attack (Relentless Offensive 
   C). "Lose Invisible at the end of the round": `DecrementTrigger: Rounds` + a round bonus (Stick to the Shadows). Bottom: the Sunkeeper's round disadvantage
   aura (`AttackersGainDisadvantage`) on your summons within range 1.
 - **20 Coated Arrows** top: "Poison, then Wound, then Immobilize, then Disarm on the next four ranged attacks": a
-  different condition per slot has no shape. **NEEDS PLUGIN.** Approximation: a ranged-only (`AttackType: Ranged`)
-  persistent BuffAttack, four slots (XP on the fourth), adding Poison and Wound to each of the four attacks.
+  different condition per slot has no shape. **BUILT** (GHDoomstalker2e.Sync, "GHRule SlotSequence": Poison, Wound,
+  Immobilize, Disarm one per slot on a ranged-only persistent BuffAttack, XP on the fourth; proof: row Doomstalker2-15,
+  seen for 32720).
 - **22 Expose**: the 1st edition top without the toggle: the once-per-turn advantage lands by itself on the turn's first
   attack on a doomed enemy. Bottom
   doom: Wound + advantage on summons' attacks.
@@ -86,14 +87,16 @@ the converted files: all 30 match. Square marks on Attack (Relentless Offensive 
   second. Its Vars accept only a death caused by this card's TAttack (the cause-of-death ability). Bottom (3 slots): two doom bonuses,
   Immobilize (1 use) and +2 Attack (2 uses, XP on the last): the first attack gets Immobilize and +2, the second +2
   (same totals over two attacks instead of three; approximation).
-- **25 Charging Beast**: Horned Hristek's trait (+2 Attack for the round after its first move): text only, **NEEDS
-  PLUGIN**. "Whenever it kills, grant it Move +0": a persistent on-kill bonus on the summon (OnSummonAbilities, Drifter
+- **25 Charging Beast**: Horned Hristek's trait (+2 Attack for the round after its first move): **BUILT**
+  (GHDoomstalker2e.Ended + HristekAttack, "GHRule HornedHristek"; row Doomstalker2-19 closed on code reading only:
+  proof pending, never logged in game). "Whenever it kills, grant it Move +0": a persistent on-kill bonus on the summon (OnSummonAbilities, Drifter
   Fortitude's DuringActionAbilityOnKill, the killer must be the Hristek), Move 3 stacked next to its ability. Bench. Bottom: the 1st edition Nature's Hunger doom, Heal 3.
 - **26 Darkened Skies** top: stack-with-red-X = `Permanently Lost`.
 - **27 Feral Instincts** top: the granted attack may target only doomed enemies (`IsDoomed`); "the move must end
   adjacent to a doomed enemy" = `MoveRestrictionType: MustEndOnSpecificTiles` with the hexes adjacent to doomed
   enemies (Trapper Lure of the Snare).
-- **29 Predator and Prey**: Great Archinotl's extra turn at initiative 100: text only. **NEEDS PLUGIN.** Bottom: the 1st
+- **29 Predator and Prey**: Great Archinotl's extra turn at initiative 100: **BUILT** (GHDoomstalker2e.ExtraTurn,
+  "GHRule ArchinotlExtraTurn"; row Doomstalker2-22 closed on code reading only: proof pending). Bottom: the 1st
   edition doom (`TargetDistanceRangeDiff`), filtered to your attacks (the 1st edition buffed everyone's).
 - **30 Heart of Doom** bottom: "any number of Dooms on the same target" = the 1st edition Inescapable Fate's
   `AddDoomSlot`, +4 (five dooms). "When discarded, discard all but one active Doom" is left to the engine's slot
@@ -122,15 +125,16 @@ the converted files: all 30 match. Square marks on Attack (Relentless Offensive 
   calls `CustomAbility.ShowTopMonsterCards()` (every monster deck in play), so it fires at the start of round 1. Bench.
 - 9 Restless Doom (linked): `ExecuteAbilitiesAfterLongRest` + `ExecuteAbilitiesAfterShortRest` (both flags in one
   perk) with SelectAndPlayCard from the hand, Doom actions only. Unverified in a rest.
-- 10 Heel (linked): text only (summons are player-moved in Frosthaven).
+- 10 Heel (linked): **BUILT** (GHDoomstalker2e.SummonTurn asks at each summon turn, "GHRule Heel card 0"; proof: row
+  Doomstalker2-28, seen in game).
 - Masteries: none written (no existing pattern). See shared changes.
 
 ## Shared changes wanted
 
-- **Plugin (NEEDS PLUGIN)**: summon focus on a doomed enemy (4 dooms); Give Chase's summon +2 Move / Jump from a doom;
-  Coated Arrows' per-slot condition sequence; Horned Hristek's after-first-move +2 Attack; Great Archinotl's extra turn
-  at initiative 100; Walking Bastion's real "grant that summon Attack 1, Pierce 2" after its
-  attack.
+- **Plugin: all BUILT** in GHDoomstalker2e (2026-11-02): summon focus (DoomFocus); Give Chase +2 Move / Jump
+  (GiveChase); Coated Arrows' per-slot sequence (SlotSequence); Walking Bastion's granted Attack 1, Pierce 2
+  (WalkingBastion); Horned Hristek's +2 (HornedHristek) and Great Archinotl's extra turn (ArchinotlExtraTurn): these
+  two still wait for an in-game proof line.
 - **GHMasteries.cs**: a total "kills of doomed enemies in a scenario" tag (`k.Doom`, the kill records
   DoomedKillsInTurn already reads, summed instead of per turn) for "Kill 20 enemies that have Doom"; a per-round attack
   count over the hero and one of its summons for "6 or more attack abilities in one round".
