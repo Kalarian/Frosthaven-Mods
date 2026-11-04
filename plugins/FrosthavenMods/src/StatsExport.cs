@@ -37,7 +37,7 @@ namespace FrosthavenMods
     [HarmonyPatch]
     internal static class StatsExport
     {
-        private const int Format = 3;   // 3: rows the game misses, marked AddedByMod (StatsExtra); 2: public fields too (melee, shields, poison, avoided damage...); 1 had properties only
+        private const int Format = 3;   // 3 (+ Modifiers rows' Value: each card's counted value, when the draw was noted): rows the game misses, marked AddedByMod (StatsExtra); 2: public fields too (melee, shields, poison, avoided damage...); 1 had properties only
         private static bool On => ModRules.IsOn(ModRules.BattleStats);
 
         private static JObject _staged;
@@ -216,7 +216,9 @@ namespace FrosthavenMods
             // rows the game's stats miss (StatsExtra: draws on hits that did no damage, controlled figures' hits credited
             // to the controlling hero), each marked AddedByMod; the game's own rows above are unchanged
             int added = 0;
-            foreach ((string to, string list, JObject row) in StatsExtra.RowsOf(stats))
+            var extra = StatsExtra.RowsOf(stats);
+            AddValues(actors, extra.Where(x => x.list == StatsExtra.ValuesList).Select(x => x.row).ToList());
+            foreach ((string to, string list, JObject row) in extra)
             {
                 if (string.IsNullOrEmpty(to) || string.IsNullOrEmpty(list)) continue;
                 if (!(actors[to] is JObject a)) actors[to] = a = new JObject();
@@ -227,6 +229,31 @@ namespace FrosthavenMods
             if (added > 0) rec["addedByMod"] = added;
             rec["actors"] = actors;
             return rec;
+        }
+
+        /// <summary>Each Modifiers row of the game's gets a Value field: what each of its cards counted for ("+0",
+        /// "*2"...), from the draw event the game logged (StatsExtra notes them). The game's own fields are unchanged;
+        /// a row with no noted draw (before this build, or a draw the game files without an event) gets none.</summary>
+        private static void AddValues(JObject actors, List<JObject> notes)
+        {
+            if (notes.Count == 0) return;
+            string Key(JToken round, JToken order, JToken cards) =>
+                $"{round}|{order}|{(cards is JArray a ? string.Join("\u0001", a.Select(c => (string)c).Where(c => !string.IsNullOrEmpty(c))) : "")}";
+            var byKey = new Dictionary<string, Queue<JToken>>();
+            foreach (JObject n in notes)
+            {
+                string k = Key(n["Round"], n["EventOrder"], n["Modifier"]);
+                if (!byKey.TryGetValue(k, out Queue<JToken> q)) byKey[k] = q = new Queue<JToken>();
+                q.Enqueue(n["Value"]);
+            }
+            foreach (JProperty actor in actors.Properties())
+            {
+                if (!(actor.Value is JObject a) || !(a["Modifiers"] is JArray rows)) continue;
+                foreach (JToken t in rows)
+                    if (t is JObject row && row["Value"] == null
+                        && byKey.TryGetValue(Key(row["Round"], row["EventOrder"], row["Modifier"]), out Queue<JToken> q) && q.Count > 0)
+                        row["Value"] = q.Dequeue().DeepClone();
+            }
         }
 
         /// <summary>A modifier deck, bless and curse cards left out (they come and go during a scenario), as the cards'

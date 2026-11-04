@@ -153,6 +153,7 @@ namespace FrosthavenMods
                 {
                     case SEventAttackModifier m:
                         lock (Lock) { Logged.Add(KeyOf(m)); }
+                        NoteValues(m);
                         break;
                     case SEventActorDamaged d when IsMonster(d.MainActorType):
                         CreditControlled(d, "DamageDealt", (party, id, main) =>
@@ -197,12 +198,39 @@ namespace FrosthavenMods
                         TypeString(m.MainActorType, m.MainActorIsEnemySummon), TypeString(m.SecondaryActorType, m.SecondaryActorIsSummon));
                     JObject row = StatsExport.Flatten(stat, 0);
                     row["AddedByMod"] = "NoDamageDraw";
+                    row["Value"] = Values(m);
                     Add(p.Stats, to, "Modifiers", row);
                     Plugin.Log.LogInfo($"Battle stats: {m.MainActorClass}'s draw on a hit that did no damage added (round {m.Round}: " +
                                        string.Join(", ", (m.UsedAttackModifierInfo ?? new List<SEventAttackModifier.ModifierInfo>()).Select(x => x.ModifierWithNoLocalization)) + ")");
                 }
                 catch (Exception e) { Warn("draw row", e); }
             }
+        }
+
+        // ---- each draw's card values (the game's rows keep only the cards' log text)
+
+        internal const string ValuesList = "_ModifierValues";
+
+        /// <summary>The value each used card counted for (ModifierInfo.ModifierValue: the card's MathModifier as used,
+        /// "+1", "-2", "*2", "*0", after any rewrite), in the order of the row's Modifier list.</summary>
+        private static JArray Values(SEventAttackModifier m) =>
+            new JArray((m.UsedAttackModifierInfo ?? new List<SEventAttackModifier.ModifierInfo>()).Select(x => (object)(x.ModifierValue ?? "")).ToArray());
+
+        /// <summary>A logged draw's card values, kept with the stats (an entry with no actor, which the record builder
+        /// doesn't add as a row): the game writes a 2e element card ("+0 Fire or Air") as icons only, so the record's
+        /// Modifiers row can't say what it was worth. StatsExport copies the values onto the game's matching row (same
+        /// round, event order and cards) as a Value field.</summary>
+        private static void NoteValues(SEventAttackModifier m)
+        {
+            StatsState stats = Current;
+            if (stats == null || m.UsedAttackModifierInfo == null || m.UsedAttackModifierInfo.Count == 0) return;
+            Add(stats, string.Empty, ValuesList, new JObject
+            {
+                ["Round"] = m.Round,
+                ["EventOrder"] = m.EventOrder,
+                ["Modifier"] = new JArray(m.UsedAttackModifierInfo.Select(x => (object)(x.ModifierWithNoLocalization ?? "")).ToArray()),
+                ["Value"] = Values(m),
+            });
         }
 
         /// <summary>Where the game files a draw (StatsDataStorage.ScrapeEventLog): the player whose turn it is, else the
