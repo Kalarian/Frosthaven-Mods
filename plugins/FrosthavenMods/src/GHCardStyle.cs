@@ -1395,6 +1395,18 @@ namespace FrosthavenMods
                 // "range 3, muddle", Dark Fog, Sweeping Aid), beside one with a range only (Tornado, Inevitable Conclusion)
                 bool rider = beside.SelectMany(c => c.GetComponentsInChildren<TMP_Text>(true))
                     .Any(t => (t.text ?? "").Contains("<link=fhpill>") && Regex.IsMatch(t.text, @",\s*(<nobr>)?<sprite"));
+                // 2nd edition: a wrapped text beside the area counts as its wrap box, the column's width (Rocky End's "Target
+                // all allies in the red hexes": 278 px for lines of 220, 20 px over, so the area went under and the half was
+                // shrunk to 60%); it wraps to the room the area leaves when that keeps its lines
+                if (!rider && block.width + AreaGap * f + hex.width > hi - lo && SecondEdition(half.GetComponentInParent<FullAbilityCard>())
+                    && NarrowBeside(beside, half, hi - lo - AreaGap * f - hex.width - 1f * f))
+                {
+                    all = beside.SelectMany(c => c.GetComponentsInChildren<Graphic>(true)
+                        .Where(g => !g.GetComponentsInParent<Transform>(true).Any(pp => pp.name == "InfuseContainer"))
+                        .Where(g => !InfusionBox(g.transform))
+                        .Select(g => Extent1(g, c, half)).Where(e => e.HasValue).Select(e => e.Value)).ToList();
+                    block = Union(all);
+                }
                 if (!rider && block.width + AreaGap * f + hex.width <= hi - lo)
                 {
                     // beside: the area at least AreaGap after the line and AreaRim from the rim; the line moves left
@@ -1447,6 +1459,46 @@ namespace FrosthavenMods
                     }
                 }
             }
+        }
+
+        /// <summary>The wrapped texts beside an area wrap to <paramref name="allowed"/> (half units) when the rest beside it fits
+        /// in that and no text takes another line (its height, and so the rows, stay as they are). True when any changed.</summary>
+        private static bool NarrowBeside(List<RectTransform> beside, RectTransform half, float allowed)
+        {
+            var texts = beside.SelectMany(c => c.GetComponentsInChildren<TMP_Text>(true))
+                .Where(t => t.enableWordWrapping && !string.IsNullOrWhiteSpace(t.text) && !(t.text ?? "").Contains("<link=fhpill>")
+                    && Regex.Replace(t.text, "<[^>]+>", "").Trim().Contains(" ")).ToList();
+            if (texts.Count == 0) return false;
+            var others = beside.SelectMany(c => c.GetComponentsInChildren<Graphic>(true)
+                    .Where(g => !(g is TMP_Text tt && texts.Contains(tt)))
+                    .Where(g => !g.GetComponentsInParent<Transform>(true).Any(pp => pp.name == "InfuseContainer"))
+                    .Where(g => !InfusionBox(g.transform))
+                    .Select(g => Extent1(g, c, half)).Where(e => e.HasValue).Select(e => e.Value)).ToList();
+            if (others.Count > 0 && Union(others).width > allowed) return false;
+            var plan = new List<(TMP_Text t, float left, float right)>();
+            foreach (TMP_Text t in texts)
+            {
+                var rt = (RectTransform)t.transform;
+                Rect r = In(rt, half);
+                float k = rt.rect.width / Mathf.Max(r.width, 0.01f);   // text units per half unit
+                float inner = rt.rect.width - t.margin.x - t.margin.z;
+                if (inner / k <= allowed) continue;
+                float h0 = t.GetPreferredValues(t.text, inner, float.PositiveInfinity).y;
+                float h1 = t.GetPreferredValues(t.text, allowed * k, float.PositiveInfinity).y;
+                if (h1 > h0 + 0.5f) return false;   // another line: the area goes under, as before
+                float mid = others.Count > 0 ? Union(others).center.x : r.center.x + (t.margin.x - t.margin.z) / k / 2f;
+                float x0 = mid - allowed / 2f;
+                plan.Add((t, (x0 - r.xMin) * k, (r.xMax - x0 - allowed) * k));
+            }
+            foreach (var (t, left, right) in plan)
+            {
+                t.margin = new Vector4(left, t.margin.y, right, t.margin.w);
+                t.SetLayoutDirty();
+                t.ForceMeshUpdate(true, true);
+                if (Reported.Add($"narrow:{t.GetInstanceID()}"))
+                    Plugin.Log.LogInfo($"Gloomhaven card style: beside area: {half.name} text wraps to the room the area leaves");
+            }
+            return plan.Count > 0;
         }
 
         /// <summary>An area beside its line no nearer the top rim than AreaTop; the rows after it that it then reaches
