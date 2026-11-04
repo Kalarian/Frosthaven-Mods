@@ -344,6 +344,13 @@ namespace FrosthavenMods
                 height += 1f + th;
             }
             LayoutBlock(block.transform, name, cellW, statsW);
+            // a sliced or tiled picture's border is drawn in its own units: the block's are card pixels (scale k), not the
+            // card units Frosthaven's prefab was drawn in, so its frame's border (the portrait panel and its slant: 65 px
+            // where Frosthaven's is 105, cutting the portrait's right side, capture 8), the third cell's 4 px border and
+            // the title band drew at k. Each multiplier is scaled by k, as the texts are (the copy is fresh each time)
+            foreach (Image img in block.GetComponentsInChildren<Image>(true))
+                if (img.type == Image.Type.Sliced || img.type == Image.Type.Tiled)
+                    img.pixelsPerUnitMultiplier *= k;
             brt.sizeDelta = new Vector2(SummonWidth, height);
 
             // the generator's pieces go; the container is the block's size (Relayout stacks it by its rect)

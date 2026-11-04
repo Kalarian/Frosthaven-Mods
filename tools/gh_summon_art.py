@@ -109,8 +109,8 @@ FIGURES = ROOT / "mods" / "gloomhaven" / "art" / "summons_figure"
 # Frosthaven's figures (summon_portrait_check over its 12 summon cards): mean luminance of the figure's pixels 63-122,
 # median 103, over a panel of 10-15; a render is brightened (or darkened) towards the median, within these limits
 FIG_LUM, LUM_MIN, LUM_MAX, GAIN_MIN, GAIN_MAX = 103.0, 80.0, 125.0, 0.8, 2.4
-BUST_HEADS = 6.6     # a bust is about this many head-centre depths tall (Torch Bearer: head in the top third)
-HEAD_CENTRE = 0.065  # an upright figure's head centre from its top, as a share of its height, when the render names no head bone
+BUST_HEADS = 3.0     # a bust is about 3 heads tall (Torch Bearer: head in the top third); the head bone sits at the base of the skull, so top-to-bone is about one head
+HEAD_CENTRE = 0.13   # an upright figure's head bone (base of the skull) from its top, as a share of its height, when the render names none
 FIG_WMIN = 0.31      # Frosthaven's narrowest figure (its banners: 0.31 of the mask's width): a thinner one is drawn larger, cut below
 
 
@@ -120,7 +120,7 @@ def _lum(p):
 
 def frame(img, meta):
     """The part of a cut-out render shown, as Frosthaven frames its summons: an upright figure (taller than long) as a
-    bust, from the top of its head to about BUST_HEADS head-centre depths down (head in the top third); a beast or an
+    bust, from the top of its head to about BUST_HEADS heads down (head in the top third); a beast or an
     object by its front: a window of the box's own shape, centred on the head. Returns (box, cut_at_bottom)."""
     alpha = img.split()[3].point(lambda v: 255 if v > 16 else 0)
     bb = alpha.getbbox()
@@ -132,14 +132,22 @@ def frame(img, meta):
     upright = meta.get("upright") if meta and "upright" in meta else h > 1.15 * w
     if meta and not head:
         return bb, False   # no head bone: an object (a banner, a totem, a sphere), drawn whole as Frosthaven's banners
+    clear = (spc.SLANT * MASK_W - spc.INSET) / (FALLBACK["height"] * MASK_H)   # the box's own shape, 0.79
     if upright:
         hy = head[1] if head and y0 < head[1] < y1 else y0 + HEAD_CENTRE * h
         bottom = min(y1, y0 + max(BUST_HEADS * (hy - y0), 0.35 * h))
         band = alpha.crop((0, y0, img.width, int(bottom))).getbbox()
         if band:
             x0, x1 = band[0], band[2]
+        bh = int(bottom) - y0
+        # no wider than the box's shape, centred on the head: a tail or a wide stance (the Healing Sprite) or arms
+        # (Lava Golem) made the figure fit by its width and drew it small (the 2026-11-04 capture 8)
+        if x1 - x0 > clear * bh:
+            hx = head[0] if head and x0 < head[0] < x1 else (x0 + x1) / 2
+            ww = clear * bh
+            left = min(max(x0, hx - ww / 2), x1 - ww)
+            x0, x1 = int(left), int(left + ww)
         return (x0, y0, x1, int(bottom)), bottom < y1 - 2
-    clear = (spc.SLANT * MASK_W - spc.INSET) / (FALLBACK["height"] * MASK_H)   # the box's own shape, 0.79
     if w > clear * h:
         # a beast or object longer than the box: its front, the box's shape, centred on the head (Frosthaven's falcon
         # fills its box; a whole wolf narrowed to fit stood at half height)
