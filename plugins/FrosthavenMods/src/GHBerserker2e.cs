@@ -494,7 +494,12 @@ namespace FrosthavenMods
                 if (!marked) return;
                 lock (TirelessRound) TirelessRound.Remove(me);
                 int before = me.Health;
-                HealCardless(me, 2);
+                // the game's Optional Healing house rule lets the player skip a long rest's Heal 2 (GameState.cs:5296-5304
+                // builds it with AutotriggerAbility off): this one too, through the engine's own synced yes/no box
+                bool optional = ScenarioManager.CurrentScenarioState?.ScenarioSetup?.OptionalLongRestRegenHeal == true;
+                bool heal = !optional || GHPlague.Ask(me, true, "FHMODS_RA_TIRELESS_HEAL", "FHMODS_RA_TIRELESS_HEAL_YES", "FHMODS_RA_NO", me.Health, me.MaxHealth);
+                if (heal) HealCardless(me, 2);
+                else Plugin.Log.LogInfo($"GHRule LongRestBenefits card {TirelessRetributionCard} {Name(me)} skips the Heal 2 (Optional Healing)");
                 me.Inventory.RefreshItems(CItem.EItemSlotState.Spent);
                 me.Inventory.RefreshItems(CItem.EItemSlotState.Locked, CItem.EItemSlot.None, CItem.EUsageType.Spent);
                 me.ActivatePassiveItems(firstLoad: true);
@@ -505,7 +510,7 @@ namespace FrosthavenMods
                     else Plugin.Log.LogWarning($"Tireless Retribution: after-long-rest perk ability {a?.Name} ({a?.AbilityType}) is not a heal: not run");
                 }
                 int onRest = me.FindApplicableActiveBonuses(CAbility.EAbilityType.AddActiveBonus, CActiveBonus.EActiveBonusBehaviourType.DuringActionAbilityOnLongRest).Count();
-                Plugin.Log.LogInfo($"GHRule LongRestBenefits card {TirelessRetributionCard} {Name(me)} short rests with the benefits of a long rest: Heal 2 ({before} -> {me.Health}), spent items refreshed, {perks} after-long-rest perk heal(s)" + (onRest > 0 ? $", {onRest} on-long-rest bonus(es) not run" : ""));
+                Plugin.Log.LogInfo($"GHRule LongRestBenefits card {TirelessRetributionCard} {Name(me)} short rests with the benefits of a long rest: {(heal ? "Heal 2" : "Heal 2 skipped")} ({before} -> {me.Health}), spent items refreshed, {perks} after-long-rest perk heal(s)" + (onRest > 0 ? $", {onRest} on-long-rest bonus(es) not run" : ""));
             }
             catch (Exception e) { if (GHClasses.Reported.Add("ra tireless")) Plugin.Log.LogError("GHBerserker2e (Tireless Retribution): " + e); }
         }
@@ -588,6 +593,8 @@ namespace FrosthavenMods
         {
             ["FHMODS_RA_YES"] = "Yes",
             ["FHMODS_RA_NO"] = "No",
+            ["FHMODS_RA_TIRELESS_HEAL"] = "Tireless Retribution: the benefits of a long rest. Heal 2? (Optional Healing: you may skip it; you have {0} of {1} hit points.)",
+            ["FHMODS_RA_TIRELESS_HEAL_YES"] = "Heal 2",
             ["FHMODS_RA_HATRED"] = "Burning Hatred: repeat the action? Suffer {0} damage (cannot be negated; you have {1}), then Move 1, Attack 2.",
             ["FHMODS_RA_RECKLESS"] = "Reckless Blows: {0} may suffer 2 damage (has {1}) to add +2 Attack to this attack.",
             ["FHMODS_RA_TAUNT"] = "Fearsome Taunt: {0} attacks {1}. Have the attack target {2} instead?",
