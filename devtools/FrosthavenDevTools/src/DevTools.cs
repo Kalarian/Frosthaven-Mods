@@ -39,7 +39,7 @@ namespace FrosthavenDevTools
     ///   Ctrl+F11  "skip_prologue"  FHMapChoreographer.SkipPrologue: ends the prologue (map only), lands in the outpost
     ///   Ctrl+F12  fake duplicate loot: the selected character "loots" a second copy of one of their items (one that
     ///             could really drop: not every copy owned, someone else could take it), as at the end of a
-    ///             scenario. With the mod's Share duplicate loot rule on, the item reward window opens; off, it is sold.
+    ///             scenario. With the mod's Trade duplicate loot rule on, the item reward window opens; off, it is sold.
     ///             (Test campaigns only: the copy is conjured, not taken from the supply.)
     /// The game destroys BepInEx's plugin object soon after startup (as in Stolen Realm), so the plugin's own Update
     /// never runs; the keys are polled from postfixes on the game's own per-frame methods instead.
