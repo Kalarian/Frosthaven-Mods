@@ -404,6 +404,63 @@ namespace FrosthavenMods
             catch (Exception e) { Plugin.Log.LogError("Game bug fixes: save preview levels skipped: " + e); }
         }
 
+        // ------------------------------------------------------------------ "set hit points to 1" prevents (P1)
+
+        /// <summary>Bug P1 (found 2026-11-05 through the 2e Berserker's Defy Death): the PreventAndDamageActiveBonusCaster
+        /// behaviour's "instead set the hit points to N" (MiscAbilityData.PreventDamageSetTargetHealthTo) runs
+        /// ApplyImmediateDamage(PreDamageHealth - N) on the CURRENT health. GameState.ActorBeenDamaged has already applied
+        /// the lethal damage (Damaged, line 2059) before the prevent step; the "avoid damage" choice heals it back first
+        /// (Healed(DamageSourceStrength)), but the toggled-prevent route (s_ToggledPreventBonuses) doesn't, so the body
+        /// takes the hit points down a second time and the figure dies anyway (bench: 3 HP, a 5 hit -> -2, then -2 more
+        /// = -4). Frosthaven's own users of the step, from its rules data: Boneshaper perk 6 (Boneshaper06: an ally
+        /// about to die may be set to 1 HP, the Boneshaper suffers 2) and the Cracked Idol (item 1248: lethal damage sets
+        /// you to 1 HP). With the switch on, hit points below the printed value after the step are put back to it, the
+        /// way the game's avoid route restores them (Healed, not an actual heal); on the avoid route nothing changes.
+        /// Gated per card: only those two (the 2e Defy Death has its own card rule, GHBerserker2e.DefyDeath); any other
+        /// bonus with this step is left alone and named once in the log.</summary>
+        [HarmonyPatch(typeof(CPreventDamageActiveBonus_PreventAndDamageActiveBonusCaster), nameof(CPreventDamageActiveBonus_PreventAndDamageActiveBonusCaster.OnPreventDamageTriggered))]
+        [HarmonyPrefix]
+        private static void SetHealthBefore(CPreventDamageActiveBonus_PreventAndDamageActiveBonusCaster __instance, CActor damagedActor, CActiveBonus preventedByBonus, out bool __state)
+        {
+            __state = false;
+            try
+            {
+                CActiveBonus b = __instance?.ActiveBonus;
+                __state = On && b != null && preventedByBonus == b && damagedActor != null && b.IsActiveBonusToggledAndNotRestricted(damagedActor);
+            }
+            catch { }
+        }
+
+        private static readonly HashSet<string> SetHealthUnknown = new HashSet<string>();
+
+        [HarmonyPatch(typeof(CPreventDamageActiveBonus_PreventAndDamageActiveBonusCaster), nameof(CPreventDamageActiveBonus_PreventAndDamageActiveBonusCaster.OnPreventDamageTriggered))]
+        [HarmonyPostfix]
+        private static void SetHealthAfter(CPreventDamageActiveBonus_PreventAndDamageActiveBonusCaster __instance, CActor damagedActor, bool __state)
+        {
+            if (!__state) return;
+            try
+            {
+                CActiveBonus b = __instance.ActiveBonus;
+                int? setTo = b?.Ability?.MiscAbilityData?.PreventDamageSetTargetHealthTo;
+                if (setTo == null || damagedActor == null || damagedActor.IsDead) return;
+                if (GHPlague.Marked(b.Ability, "GH2E_DefyDeath")) return;   // its own card rule (GHBerserker2e.DefyDeath)
+                string which;
+                if (b.BaseCard != null && b.BaseCard.CardType == CBaseCard.ECardType.Item && b.BaseCard.ID == 1248) which = "Cracked Idol (item 1248)";
+                else if (b.Caster?.Class?.ID == "BoneshaperID" && (b.BaseCard == null || b.BaseCard.CardType != CBaseCard.ECardType.Item)) which = "Boneshaper perk 6";
+                else
+                {
+                    string key = (b.Caster?.Class?.ID ?? "?") + "/" + (b.BaseCard?.ID.ToString() ?? "-") + "/" + b.Ability.Name;
+                    if (SetHealthUnknown.Add(key)) Plugin.Log.LogInfo($"Game bug fixes: a 'set hit points to {setTo}' prevent not on the list ({key}): left as the game does it");
+                    return;
+                }
+                int was = damagedActor.Health;
+                if (was >= setTo.Value) return;   // the avoid route already restored them
+                damagedActor.Healed(setTo.Value - was, ignoreTokens: true, report: false, actualHeal: false, triggerGenericHealFinished: false);
+                Plugin.Log.LogInfo($"Game bug fixes: {which}: {damagedActor.Class?.ID} hit points {was} -> {damagedActor.Health} (set to {setTo}, as printed)");
+            }
+            catch (Exception e) { Plugin.Log.LogError("Game bug fixes: set hit points prevent: " + e); }
+        }
+
         // (Hand management, "clicking another party member switches to their cards": removed 2026-11-05. Steam build
         // 26406455 fixed the same bug, patch note line 37: HandManagementViewState.OnShow now sets read-only from character
         // ownership, so its own switch branch runs. One co-op check is pending: a client clicking a character they don't
