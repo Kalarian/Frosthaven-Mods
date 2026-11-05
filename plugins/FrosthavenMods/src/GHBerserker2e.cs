@@ -373,6 +373,8 @@ namespace FrosthavenMods
                     damagedActor.Healed(setTo - was, ignoreTokens: true, report: false, actualHeal: false, triggerGenericHealFinished: false);
                     Plugin.Log.LogInfo($"GHRule DefyDeath card 0 perk Defy Death: hit points {was} -> {damagedActor.Health} (set to {setTo}, as printed)");
                 }
+                // and nothing a prevent toggled with it hands back later in this damage changes that (SetHealthPin)
+                if (!damagedActor.IsDead) SetHealthPin.Pin(damagedActor, setTo, "GHRule DefyDeath card 0 perk Defy Death");
                 CAbility template = b.Ability?.ActiveBonusData?.AbilityData;
                 if (damageSource == null || damageSource.IsDead || template == null || damagedActor.IsDead)
                 {
