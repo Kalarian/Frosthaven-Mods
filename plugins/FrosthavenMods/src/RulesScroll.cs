@@ -9,9 +9,11 @@ using UnityEngine.UI;
 namespace FrosthavenMods
 {
     /// <summary>
-    /// The Custom Rules window's scroll view is pointed at the wrong object: its content is Content_CampaignSpesific (one
-    /// of the two lists, empty in game) instead of Content, the sized parent of both lists. The game's list was short
-    /// enough for that not to show; with our rules the last rows were cut off, with no scrollbar and no mouse wheel.
+    /// The House Rules window's scroll view is pointed at the wrong object: its content is Content_CampaignSpesific (the
+    /// first of the two lists, which holds only the game's two "campaign specific" rules since Steam build 26406455)
+    /// instead of Content, the sized parent of both lists. The game's own list is short enough for that not to show; with
+    /// our rules the last rows were cut off, with no scrollbar and no mouse wheel. (UICampaignSettingsWindow.cs is
+    /// unchanged in 26406455, so this is still needed.)
     /// Each time the window builds its rows (on Init, on Show, and twice per switch change), the scroll view is pointed
     /// at Content, so the game's own wheel, drag and scrollbar work; the rows keep clear of the scrollbar; and their
     /// tooltips stay on screen (the long descriptions ran off the bottom). Showing the window starts it at the top.

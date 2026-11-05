@@ -167,28 +167,58 @@ SAVE_ROOT = os.path.join(os.environ.get("USERPROFILE", ""), "AppData", "LocalLow
 NAME_AT, NAME_LEN, RULES_AT = 20, 128, 720     # in a save's header (after "SSGK"): the party name, the house rules number
 
 # The mod pack's house rules, by their bit in the campaign's rules number (plugins/FrosthavenMods/src/ModRules.cs).
+# Since 2026-11-05 they sit at bits 14-30, with bit 31 marking that layout (LAYOUT_BIT); before, at bits 12-30
+# (OLD_BITS). The game's own House Rules use bits 0-10 (GAME_RULES).
+LAYOUT_BIT = 31
 MOD_RULES = {
-    0: "Reduced randomness",  # the game's own ERulesFlag.ReducedRandomness bit (offered by the mods until the game's own House Rules got it, 2026-11-04)
-    13: "Gloomhaven classes (2nd edition) [WIP]",
-    14: "Gloomhaven classes: all open at once", 15: "Gloomhaven classes (1st edition) [WIP]", 16: "Masteries carry over", 17: "Show personal quest rewards", 18: "More story events", 19: "Scenario map file",
-    20: "Modifier deck odds", 21: "Easier item reward window", 22: "Battle stats", 23: "Milestone saves",
-    24: "Tradeable resources and equipment", 26: "Share duplicate loot", 28: "Reveal event outcomes",
-    29: "Dwarf's balance changes", 30: "Game bug fixes",
+    30: "Gloomhaven classes (1st edition) [WIP]", 29: "Gloomhaven classes (2nd edition) [WIP]",
+    28: "Gloomhaven classes: all open at once", 27: "Tradeable resources and equipment", 26: "Trade duplicate loot",
+    25: "Reveal event outcomes", 24: "Show personal quest rewards", 23: "Dwarf's balance changes",
+    22: "Masteries carry over", 21: "More story events", 20: "Game bug fixes", 18: "Milestone saves",
+    17: "Battle stats", 16: "Easier item reward window", 15: "Modifier deck odds", 14: "Scenario map file",
 }
 # Rules that are on by default: their bit means "switched off" (ModRules.Rule.Inverted).
-MOD_RULES_OFF = {12: "Stacking attack bonuses"}
+MOD_RULES_OFF = {19: "Stacking attack bonuses"}
+# Each switch's bit before the 2026-11-05 layout -> its bit now (ModRules.OldBits; old bits 25 and 27 meant nothing).
+OLD_BITS = {12: 19, 13: 29, 14: 28, 15: 30, 16: 22, 17: 24, 18: 21, 19: 14, 20: 15, 21: 16, 22: 17, 23: 18,
+            24: 27, 26: 26, 28: 25, 29: 23, 30: 20}
+OLD_RANGE = 0x7FFFF000  # bits 12-30
+# The game's own House Rules (ERulesFlag), as its screen names them.
+GAME_RULES = {
+    0: "Reduced Randomness", 6: "Unlearn All Ability Cards", 7: "Temporary Enhancements",
+    8: "Unlock Previous Characters", 9: "Trade Quest Loot", 10: "Optional Healing",
+}
+
+
+def migrate(rules):
+    """A rules number in the current layout (ModRules.Migrate): one with the marker is unchanged; otherwise the game's
+    bits are kept, each old switch bit moves to its new place and the marker is added. The game saves the migrated
+    number the next time it saves the campaign, so until then the save's header still has the old one."""
+    if rules >> LAYOUT_BIT & 1:
+        return rules
+    out = (rules & ~OLD_RANGE & 0xFFFFFFFF) | 1 << LAYOUT_BIT
+    for old, new in OLD_BITS.items():
+        if rules >> old & 1:
+            out |= 1 << new
+    return out
 
 
 def rules_on(rules):
-    """The names of the mod rules on in a campaign's rules number."""
+    """The names of the mod rules on in a campaign's rules number (either layout)."""
+    rules = migrate(rules)
     on = [(b, n) for b, n in MOD_RULES.items() if rules >> b & 1]
     on += [(b, n) for b, n in MOD_RULES_OFF.items() if not rules >> b & 1]
     return [n for b, n in sorted(on)]
 
 
+def game_rules_on(rules):
+    """The names of the game's own House Rules on in a campaign's rules number."""
+    return [n for b, n in sorted(GAME_RULES.items()) if rules >> b & 1]
+
+
 # A content pack is data the game loads at startup (FrosthavenMods\packs\<name>\pack.json); its house rule bit unlocks it
 # in a campaign. Packs by their rule bit:
-PACK_RULES = {"gloomhaven": 15, "gloomhaven2e": 13}
+PACK_RULES = {"gloomhaven": 30, "gloomhaven2e": 29}
 
 
 def installed_packs(gdir=None):
@@ -236,7 +266,8 @@ def all_campaigns(gdir=None):
         name, rules = _header(saves[0])
         name = name or os.path.basename(folder).replace("_", " ")
         found[_key(name)] = {"name": name, "lastPlayed": os.path.getmtime(saves[0]),
-                             "rules": rules_on(rules) if rules is not None else None, "hasMap": False, "records": 0}
+                             "rules": rules_on(rules) if rules is not None else None,
+                             "gameRules": game_rules_on(rules) if rules is not None else None, "hasMap": False, "records": 0}
     for c in campaigns(gdir):
         e = found.setdefault(_key(c["name"]), {"name": c["name"], "lastPlayed": c["mtime"], "rules": None, "records": 0})
         e["hasMap"], e["mapSaved"] = True, c["mtime"]

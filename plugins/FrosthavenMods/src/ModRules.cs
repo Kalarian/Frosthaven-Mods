@@ -8,8 +8,12 @@ namespace FrosthavenMods
     /// Our house rules live in the game's own campaign rules number (PartyAdventureData.Rules, an ERulesFlag) as extra
     /// bits. The game saves that number in the save header and sends it to every co-op player (join token +
     /// ChangeHouseRuleSettings action), so our rules ride along for free. The vanilla game ignores bits it does not know,
-    /// so a save stays loadable without the mod. We use high bits so a future official rule cannot collide with ours
-    /// (vanilla uses 0x01..0x40).
+    /// so a save stays loadable without the mod.
+    ///
+    /// Bit layout (2026-11-05): the game's own rules grow upward from bit 0 (bits 0-10 since Steam build 26406455), so
+    /// ours sit at the top of the 32-bit number: bit 31 is the layout marker (set in every rules number the mods have
+    /// touched) and the 17 switches use bits 14-30, which leaves bits 11-13 free for the game's next rules. Until then
+    /// our switches used bits 12-30 (OldBits); RulesLayout.cs migrates a number without the marker on load.
     /// </summary>
     internal static class ModRules
     {
@@ -37,6 +41,13 @@ namespace FrosthavenMods
             /// "switched off" instead, so a campaign that never touched it has it on.</summary>
             public bool Inverted;
 
+            /// <summary>The row's icon on the rules screen: a sprite name from the game's own generic icon list
+            /// (UIInfoTools.GetGenericIcon, the list its own House Rules rows take their icons from).</summary>
+            public string Icon;
+
+            /// <summary>The switch's default position (what the screen's "Restore defaults" puts it back to).</summary>
+            public bool DefaultOn => Inverted;
+
             public bool OnIn(ERulesFlag rules) => Inverted ? (rules & Flag) == 0 : (rules & Flag) == Flag;
 
             /// <summary>The rules number with this rule switched to <paramref name="on"/>.</summary>
@@ -49,42 +60,82 @@ namespace FrosthavenMods
         /// <summary>Text in the warning red the rules screen uses for "can't change this now" notes (TextMeshPro rich text).</summary>
         public static string Red(string text) => "<color=#FF6B6B>" + text + "</color>";
 
-        // Bit 24 was first released as "Shared gold", then "Give resources"; it now means Tradeable resources and
-        // equipment (a save with it on keeps it on). Bit 25 was "Item trading" before the two were merged: unused now,
-        // and harmless if an old test save still has it set.
-        public const ERulesFlag Trading = (ERulesFlag)(1 << 24);
-        public const ERulesFlag ShareDuplicateLoot = (ERulesFlag)(1 << 26);
-        // Bit 27 was "Always allocate scenario loot" (tried and removed 2026-10-20): unused, harmless if a save has it.
-        public const ERulesFlag RevealEvents = (ERulesFlag)(1 << 28);
-        public const ERulesFlag DwarfTweaks = (ERulesFlag)(1 << 29);
-        public const ERulesFlag BugFixes = (ERulesFlag)(1 << 30);
-        public const ERulesFlag MilestoneSaves = (ERulesFlag)(1 << 23);
-        public const ERulesFlag BattleStats = (ERulesFlag)(1 << 22);
-        public const ERulesFlag RewardWindow = (ERulesFlag)(1 << 21);
-        public const ERulesFlag DeckOdds = (ERulesFlag)(1 << 20);
-        public const ERulesFlag ScenarioMap = (ERulesFlag)(1 << 19);
-        public const ERulesFlag StoryEvents = (ERulesFlag)(1 << 18);
-        public const ERulesFlag QuestRewards = (ERulesFlag)(1 << 17);
-        public const ERulesFlag KeepMasteries = (ERulesFlag)(1 << 16);
-        public const ERulesFlag GloomhavenClasses = (ERulesFlag)(1 << 15);
+        // The layout marker: set in every rules number the mods have written since the 2026-11-05 layout (RulesLayout.cs).
+        public const ERulesFlag Layout = (ERulesFlag)(1 << 31);
+        public const ERulesFlag GloomhavenClasses = (ERulesFlag)(1 << 30);
+        // the Gloomhaven 2nd edition classes pack (2026-11-01); one edition per campaign, so it refuses while the 1st is on
+        public const ERulesFlag GloomhavenClasses2e = (ERulesFlag)(1 << 29);
         // under the pack rule: every pack class open at once instead of one envelope per retirement (2026-10-27)
-        public const ERulesFlag AllGloomhavenClassesOpen = (ERulesFlag)(1 << 14);
-        // the Gloomhaven 2nd edition classes pack (2026-11-01); one edition per campaign, so it refuses while bit 15 is on
-        // (the game's own rules use bits 0-10 since Steam build 26406455; bit 11 is the lowest one left between them and ours)
-        public const ERulesFlag GloomhavenClasses2e = (ERulesFlag)(1 << 13);
-        // The game's own rule bit. Until Steam build 26406455 (2026-11-04) the game never showed it and this mod offered it;
-        // the game now lists it in its own House Rules (ReducedRandomness.cs still covers the scenario rules' fallbacks).
-        // A save keeps it without the mods too. (Its CanRespecCharacters bit was offered as "Respec
-        // without the Library" for a day and dropped, 2026-10-25: the Library's respec is enough.)
-        public const ERulesFlag ReducedRandomness = ERulesFlag.ReducedRandomness;
+        public const ERulesFlag AllGloomhavenClassesOpen = (ERulesFlag)(1 << 28);
+        public const ERulesFlag Trading = (ERulesFlag)(1 << 27);
+        public const ERulesFlag ShareDuplicateLoot = (ERulesFlag)(1 << 26);
+        public const ERulesFlag RevealEvents = (ERulesFlag)(1 << 25);
+        public const ERulesFlag QuestRewards = (ERulesFlag)(1 << 24);
+        public const ERulesFlag DwarfTweaks = (ERulesFlag)(1 << 23);
+        public const ERulesFlag KeepMasteries = (ERulesFlag)(1 << 22);
+        public const ERulesFlag StoryEvents = (ERulesFlag)(1 << 21);
+        public const ERulesFlag BugFixes = (ERulesFlag)(1 << 20);
         // "Stacking attack bonuses" (2026-11-02), on by default: the bit means it was switched OFF (Rule.Inverted)
-        public const ERulesFlag StackingAttackBonusesOff = (ERulesFlag)(1 << 12);
+        public const ERulesFlag StackingAttackBonusesOff = (ERulesFlag)(1 << 19);
+        public const ERulesFlag MilestoneSaves = (ERulesFlag)(1 << 18);
+        public const ERulesFlag BattleStats = (ERulesFlag)(1 << 17);
+        public const ERulesFlag RewardWindow = (ERulesFlag)(1 << 16);
+        public const ERulesFlag DeckOdds = (ERulesFlag)(1 << 15);
+        public const ERulesFlag ScenarioMap = (ERulesFlag)(1 << 14);
+
+        /// <summary>Each switch's bit before the 2026-11-05 layout (old bit -> new flag). Old bits 25 ("Item trading",
+        /// merged into Trading) and 27 ("Always allocate scenario loot", removed 2026-10-20) meant nothing any more and are
+        /// dropped by the migration. Bit 24 was first released as "Shared gold", then "Give resources": Trading.</summary>
+        public static readonly KeyValuePair<int, ERulesFlag>[] OldBits =
+        {
+            new KeyValuePair<int, ERulesFlag>(12, StackingAttackBonusesOff),
+            new KeyValuePair<int, ERulesFlag>(13, GloomhavenClasses2e),
+            new KeyValuePair<int, ERulesFlag>(14, AllGloomhavenClassesOpen),
+            new KeyValuePair<int, ERulesFlag>(15, GloomhavenClasses),
+            new KeyValuePair<int, ERulesFlag>(16, KeepMasteries),
+            new KeyValuePair<int, ERulesFlag>(17, QuestRewards),
+            new KeyValuePair<int, ERulesFlag>(18, StoryEvents),
+            new KeyValuePair<int, ERulesFlag>(19, ScenarioMap),
+            new KeyValuePair<int, ERulesFlag>(20, DeckOdds),
+            new KeyValuePair<int, ERulesFlag>(21, RewardWindow),
+            new KeyValuePair<int, ERulesFlag>(22, BattleStats),
+            new KeyValuePair<int, ERulesFlag>(23, MilestoneSaves),
+            new KeyValuePair<int, ERulesFlag>(24, Trading),
+            new KeyValuePair<int, ERulesFlag>(26, ShareDuplicateLoot),
+            new KeyValuePair<int, ERulesFlag>(28, RevealEvents),
+            new KeyValuePair<int, ERulesFlag>(29, DwarfTweaks),
+            new KeyValuePair<int, ERulesFlag>(30, BugFixes),
+        };
+
+        /// <summary>The old layout's range (bits 12-30): everything in it is a mod bit of that layout.</summary>
+        private const int OldRange = 0x7FFFF000;
+
+        /// <summary>A rules number in the current layout: unchanged when it carries the marker; otherwise the game's own
+        /// bits (0-11) are kept, each old switch bit moves to its new place, and the marker is added. A number the mods
+        /// never touched (a vanilla campaign: bits 0-10 only) just gains the marker.</summary>
+        public static ERulesFlag Migrate(ERulesFlag rules)
+        {
+            int v = (int)rules;
+            if ((v & (int)Layout) != 0) return rules;
+            int next = (v & ~OldRange) | (int)Layout;
+            foreach (KeyValuePair<int, ERulesFlag> b in OldBits)
+                if ((v & (1 << b.Key)) != 0) next |= (int)b.Value;
+            return (ERulesFlag)next;
+        }
+
+        // The game's own rule bit. Until Steam build 26406455 (2026-11-04) the game never showed it and this mod offered it
+        // (as its own switch); the game now lists it in its own House Rules. ReducedRandomness.cs repairs campaigns from
+        // before that update and fixes the allied/neutral monster decks under it ("Game bug fixes"). (Its
+        // CanRespecCharacters bit was offered as "Respec without the Library" for a day and dropped, 2026-10-25; the game
+        // now offers it as Unlearn All Ability Cards.)
+        public const ERulesFlag ReducedRandomness = ERulesFlag.ReducedRandomness;
 
         public static readonly List<Rule> All = new List<Rule>
         {
             new Rule
             {
                 Flag = GloomhavenClasses,
+                Icon = "FH_ICO_Diff_Veteran",
                 Name = "Gloomhaven classes (1st edition) [WIP]",
                 Description = "Adds Gloomhaven's 21 classes to this campaign: the 17 from Gloomhaven and the four from " +
                               "Jaws of the Lion, each with its own cards, 3D model, animations and sounds. [WIP]: the classes " +
@@ -111,6 +162,7 @@ namespace FrosthavenMods
             new Rule
             {
                 Flag = GloomhavenClasses2e,
+                Icon = "FH_ICO_Diff_Hard",
                 Name = "Gloomhaven classes (2nd edition) [WIP]",
                 Description = "Adds the classes of Gloomhaven's second edition to this campaign: the Bruiser, Cragheart, " +
                               "Mindthief, Silent Knife, Spellweaver and Tinkerer open the moment this is turned on, and the " +
@@ -129,6 +181,7 @@ namespace FrosthavenMods
             new Rule
             {
                 Flag = AllGloomhavenClassesOpen,
+                Icon = "FH_Icon_CampaignRule_UnlockPreviouslyUnlockedCharacters",
                 Name = "Gloomhaven classes: all open at once (mod)",
                 Description = "With the Gloomhaven classes pack on: every installed Gloomhaven class is open for new " +
                               "characters at once, instead of arriving one envelope per retirement. For testing the " +
@@ -145,6 +198,7 @@ namespace FrosthavenMods
             new Rule
             {
                 Flag = Trading,
+                Icon = "FH_ICO_Merc_Selected",
                 Name = "Tradeable resources and equipment (mod)",
                 Description = "In the outpost, Ctrl+click a character's portrait in the party column (or use the GIVE " +
                               "button under their name) to give their gold, lumber, metal, hide or items to another " +
@@ -156,16 +210,24 @@ namespace FrosthavenMods
             {
                 Flag = ShareDuplicateLoot,
                 AffectsScenarios = true,
-                Name = "Share duplicate loot (mod)",
-                Description = "When a character loots a copy of an item they already own, the party picks who gets it " +
-                              "back in the outpost (the usual item reward window) instead of it being sold automatically. " +
-                              "If nobody else in the party can take it, it is still sold.\n\n" +
+                Icon = "FH_UI_Icon_BattleStat_ItemsLooted",
+                Name = "Trade duplicate loot (mod)",
+                Description = "Covers what the game's own Trade Quest Loot leaves out. When a character loots a copy of an " +
+                              "item they already own, the game sells it automatically. Trade Quest Loot sends a looted item " +
+                              "to the item reward window only when at least two party members could own it, so a duplicate " +
+                              "that just one other character can take (the usual case with two heroes) is still sold. With " +
+                              "this on, that duplicate goes to the item reward window too, and the party picks who gets it. " +
+                              "It works with Trade Quest Loot on or off.\n\n" +
+                              "Still sold: when nobody else in the party can own it, or when the reward window couldn't hand " +
+                              "it out (it gives each character at most one item, counting the items Trade Quest Loot and " +
+                              "other rewards send there at the same time).\n" +
                               "Board game rule restored: the looter gives it to another character or sells it. To sell, " +
                               "the new owner sells it in Downtime for the same gold.",
             },
             new Rule
             {
                 Flag = RevealEvents,
+                Icon = "FH_UI_OutpostEvent_Icon_Generic",
                 Name = "Reveal event outcomes (mod)",
                 Description = "On town, road and boat events, each option shows what it will do for your party (gold, " +
                               "damage, morale, choices you'll make, an outpost attack) before you pick it. Hover over an " +
@@ -175,6 +237,7 @@ namespace FrosthavenMods
             new Rule
             {
                 Flag = QuestRewards,
+                Icon = "FH_ICO_Diff_Story",
                 Name = "Show personal quest rewards (mod)",
                 Description = "When a new character picks a personal quest (or a retirement draws an extra one), each " +
                               "quest card shows the building it unlocks when that character retires, what it unlocks " +
@@ -186,6 +249,7 @@ namespace FrosthavenMods
             new Rule
             {
                 Flag = DwarfTweaks,
+                Icon = "FH_ICO_Craft__Selected",
                 AffectsScenarios = true,
                 Name = "Dwarf's balance changes (mod)",
                 Description = "Tweaks from Dwarf74's Unofficial Frosthaven Campaign Tweaks (he maintains the official FAQ " +
@@ -202,6 +266,7 @@ namespace FrosthavenMods
             new Rule
             {
                 Flag = KeepMasteries,
+                Icon = "FH_ICO_Level",
                 AffectsScenarios = true,
                 Name = "Masteries carry over (mod)",
                 Description = "Once a character earns a mastery, every later character of that class starts with it " +
@@ -212,6 +277,7 @@ namespace FrosthavenMods
             new Rule
             {
                 Flag = StoryEvents,
+                Icon = "FH_UI_RoadEvent_Icon_Summer",
                 Name = "More story events (mod)",
                 Description = "When the week's town event is drawn, if none of its options could unlock anything new (a " +
                               "scenario, a section, another event, a building, an item, a quest...), it goes to the " +
@@ -224,6 +290,7 @@ namespace FrosthavenMods
             new Rule
             {
                 Flag = BugFixes,
+                Icon = "FH_UI_Icon_BattleStat_ItemsUsed",
                 AffectsScenarios = true,
                 Name = "Game bug fixes (mod)",
                 Description = "Fixes for bugs in the game's own code:\n" +
@@ -233,7 +300,13 @@ namespace FrosthavenMods
                               "and monster decks are shuffled fairly.\n" +
                               "- Co-op desync fixes: a failed outpost command no longer freezes that player's outpost; " +
                               "the Strategy favor draws the same cards for everyone; a Restful Slippers short rest no " +
-                              "longer puts the players' dice out of step; \"infuse any element\" uses the shared dice.\n" +
+                              "longer puts the players' dice out of step.\n" +
+                              "- The game's own House Rules: only the host can change them (the game let a co-op player " +
+                              "switch Reduced Randomness, Unlearn All Ability Cards and Trade Quest Loot in the outpost), " +
+                              "Optional Healing can't change during an online scenario (it would take effect at different " +
+                              "moments on different PCs), and \"Restore defaults\" leaves the rules that can't change now as " +
+                              "they are. Under Reduced Randomness, scenario allies and neutral monsters draw from the reduced " +
+                              "deck too (the game gives it only to the enemies).\n" +
                               "- Gameplay fixes: rebuilding costs no extra morale; morale can't go below 0; the Jeweler " +
                               "discount is charged as shown; PQ 14 needs five different areas; the last week of a season " +
                               "counts as week 10 (not 0); SO-10's delivery arrives in later years too; rolling modifiers " +
@@ -242,14 +315,16 @@ namespace FrosthavenMods
                               "- Outpost attacks: events that give a target order (WO-33, WO-34, WO-35, WO-71) follow it, " +
                               "SO-23 spares odd-numbered buildings, and WO-33's threat cards go back into the town guard " +
                               "deck instead of being lost for the campaign.\n" +
-                              "- Hand management: clicking another party member switches to their cards (the game kept " +
-                              "showing the first character's cards, read-only, under the new character's name).",
+                              "- Save list: the Load window's preview shows each hero's current level and gold (the game " +
+                              "showed what they had when they last went on a scenario).",
             },
             // ("Reduced randomness (mod)" was listed here until Steam build 26406455, 2026-11-04: Frosthaven now offers the
-            // same rule, on the same ERulesFlag bit, in its own House Rules list; ReducedRandomness.cs still backs it up)
+            // same rule, on the same ERulesFlag bit, in its own House Rules list. ReducedRandomness.cs repairs campaigns that
+            // had ours on and fixes the allied/neutral monster decks under it.)
             new Rule
             {
                 Flag = StackingAttackBonusesOff,
+                Icon = "FH_ICO_MeleeAttack",
                 Inverted = true,
                 AffectsScenarios = true,
                 Name = "Stacking attack bonuses (mod)",
@@ -263,6 +338,7 @@ namespace FrosthavenMods
             new Rule
             {
                 Flag = MilestoneSaves,
+                Icon = "FH_UI_Icon_BattleStat_ChestsLooted",
                 Name = "Milestone saves (mod)",
                 Description = "The host's game makes a named save at the start of each scenario and when the outpost opens " +
                               "after one (\"Mod backup - week 23 - scenario 14 start\", \"Mod backup - week 23 - after scenario 14\"). They are " +
@@ -274,6 +350,7 @@ namespace FrosthavenMods
             new Rule
             {
                 Flag = BattleStats,
+                Icon = "FH_UI_Icon_BattleStat_DamageDealt",
                 Name = "Battle stats (mod)",
                 Description = "After each scenario, the Statistics tab gets about 40 more rows (offense, defense, support, " +
                               "luck, cards and elements, exploration), with summons counted for their owner, and a " +
@@ -285,8 +362,9 @@ namespace FrosthavenMods
             new Rule
             {
                 Flag = RewardWindow,
+                Icon = "FH_UI_Icon_Badge_LootCollected",
                 Name = "Easier item reward window (mod)",
-                Description = "The window that hands out item rewards (events, quests, shared duplicate loot) opens with " +
+                Description = "The window that hands out item rewards (events, quests, Trade Quest Loot, duplicate loot) opens with " +
                               "nothing assigned, so you choose who gets each item, and left-clicking another character " +
                               "moves an assigned item to them in one click (instead of right-click, then left-click).\n\n" +
                               "Every item still has to be assigned before Done.",
@@ -294,6 +372,7 @@ namespace FrosthavenMods
             new Rule
             {
                 Flag = DeckOdds,
+                Icon = "FH_UI_Icon_Target",
                 Name = "Modifier deck odds (mod)",
                 Description = "In scenarios, right-click a character: under Attack Modifiers (which already shows how many " +
                               "of each card are left), it also shows the odds of their next draw: null, -1/-2, +0, +1 or " +
@@ -305,6 +384,7 @@ namespace FrosthavenMods
             new Rule
             {
                 Flag = ScenarioMap,
+                Icon = "FH_ICO_Diff_Normal",
                 Name = "Scenario map file (mod)",
                 Description = "Each time the game autosaves, writes this campaign's scenario progress (completed, available " +
                               "and locked-out scenarios, read sections, the calendar, puzzles, personal quests) to a file " +

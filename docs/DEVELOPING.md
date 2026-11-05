@@ -21,24 +21,32 @@ Mod layout, `mods/<Name>/`:
 
 `plugins/FrosthavenMods/` is a BepInEx 5 plugin (`frosthaven.mods.dll`, netstandard2.1, HarmonyX). The loader is in
 `loader/` (see its README). Every code feature is a **campaign house rule**:
-- The game has a House Rules screen (Options > House Rules), but it's hidden in this build because
-  `GameSettingsService.ValidCampaignRules` is `None`. The plugin shows it for campaigns and adds our own switches.
-- Our rules are extra bits (`1 << 16` to `1 << 30`) in the game's own campaign rules number (`PartyAdventureData.Rules`).
+- The game's House Rules screen (Options > House Rules) shows the game's own rules since Steam build 26406455
+  (before, it was hidden and the plugin forced it on). The plugin appends our switches to its general list.
+- Our rules are extra bits in the game's own campaign rules number (`PartyAdventureData.Rules`): since 2026-11-05
+  bits 14-30, with bit 31 as the layout marker, leaving bits 11-13 for the game's next rules (the game uses 0-10).
+  Before that they used bits 12-30; `RulesLayout.cs` migrates a number without the marker when a save is read
+  (`ModRules.OldBits`), and `companion/game.py` reads both layouts. Current bits: packs 1e 30, 2e 29, all open 28,
+  trading 27, duplicate loot 26, reveal events 25, quest rewards 24, Dwarf 23, masteries 22, story events 21, bug
+  fixes 20, stacking off 19, milestone saves 18, battle stats 17, reward window 16, deck odds 15, scenario map 14.
   The game saves that number in the save header and sends it to co-op players (join token + `ChangeHouseRuleSettings`),
   so the host's choice reaches everyone and is stored in the campaign. The vanilla game ignores unknown bits.
-- The plugin fixes three game bugs on the way:
-  - `ApplyHeader` never reads the rules back, so they reset to off on every reload.
-  - The screen's callbacks capture the rules from when the window opened, so flipping two switches undid the first.
+- The plugin fixes game bugs on the way:
+  - (`ApplyHeader` never read the rules back before 26406455; the game does it now and that patch is gone.)
+  - The screen's callbacks capture the rules from when the window opened, so flipping two switches undid the first
+    (the game fixed that for its own rows in 26406455; our rows keep their own click-time callback).
   - The window's row list is never emptied.
-- The window's scroll view points at the wrong object (`Content_CampaignSpesific`, empty in game, instead of their
+  - With Game bug fixes on: the game's own House Rules become host-only, Optional Healing is locked in online
+    scenarios, and Restore defaults leaves rows that can't change now alone (`HouseRulesPatches.GuardOfficial`).
+- The window's scroll view points at the wrong object (`Content_CampaignSpesific`, which holds only the game's two campaign-specific rules, instead of their
   sized parent `Content`), so with our rules the last rows were cut off with no scrollbar or wheel. `RulesScroll`
   repoints it each time the window builds its rows (on open and on every switch change), pads the rows clear of the
   scrollbar, keeps their tooltips on screen (opening left of the row, on an opaque background; other tooltips are
   untouched), and starts the list at the top when the window is shown. The rules are
   listed alphabetically.
 - Rules so far:
-  - **Tradeable resources and equipment** (bit 24; released in v0.2.0 as "Shared gold", then built as two rules,
-    Give resources and Item trading, merged into one; bit 25 is unused). In the outpost, Ctrl+left-click the portrait
+  - **Tradeable resources and equipment** (bit 27, before 2026-11-05 bit 24; released in v0.2.0 as "Shared gold", then built as two rules,
+    Give resources and Item trading, merged into one; old bit 25 is dropped by the migration). In the outpost, Ctrl+left-click the portrait
     of a character you control in the party column, or use the GIVE button under the name in the top bar. The
     Ctrl+click wraps the portrait's own Select click; middle-click is taken by the game's character summary. The game's Building Donation table opens, filled with our data
     (`GiveResourcesViewState`), with **Resources** and **Items** tab buttons in the window's separator row (`GiveTabs`).
@@ -65,22 +73,24 @@ Mod layout, `mods/<Name>/`:
     - `Action_RemoveItem` (the selling path: unequips, back to the supply, re-checks small item slots), then
       `Action_GainItem` (the buying path: out of the supply again), then equip if a slot is free.
     - Receivers: party members only (not a character in creation, who could buy with starting gold and pass it on).
-  - **Share duplicate loot** (bit 26). Board game rule (p. 32): a looted copy of an item you already own goes to
+  - **Trade duplicate loot** (bit 26; "Share duplicate loot" until 2026-11-05). Board game rule (p. 32): a looted copy of an item you already own goes to
     another character or is sold; the digital game always sells it. A prefix on `CharacterController.Action_GainItem`
     for source `"scenario_loot"` puts the duplicate in the game's own items-to-gain list (`ItemToGainIDs` +
     `GainItem` unresolved action), so the outpost opens the usual item reward window. Falls back to the auto-sell when
-    nobody else can own it or the reward window couldn't hand out every pending item.
-  - **Reveal event outcomes** (bit 28; `EventPreview`): each event option is played out on a throwaway copy of the
+    nobody else can own it or the reward window couldn't hand out every pending item (counting the items the game's
+    Trade Quest Loot adds at the end of the same scenario). With Trade Quest Loot on, the game diverts an item two or
+    more party members can own before `Action_GainItem`, so this covers only the one-other-owner case.
+  - **Reveal event outcomes** (bit 25; `EventPreview`): each event option is played out on a throwaway copy of the
     campaign (`FHGlue` binary state copy + its own `CampaignController`) and shows its outcome text and effects in a tooltip
     on hover (opaque, above the option, left-aligned with it); random outcomes show the actual roll.
-  - **Dwarf's balance changes** (bit 29; `DwarfTweaks`), from Dwarf74's Unofficial Frosthaven Campaign Tweaks:
+  - **Dwarf's balance changes** (bit 23; `DwarfTweaks`), from Dwarf74's Unofficial Frosthaven Campaign Tweaks:
     personal quest deal order (`GetAvailablePersonalQuests`: once one PQ per party member (2-4) is complete, PQ_3/4/7/8 and PQ_9/10 first; quests
     that unlock something new before ones that don't), early Barracks (WO-20 drawn in year 1 winter from week 12 every 2
     weeks with Barracks level 1 and morale 10+, once), PQ 07 waits 5 weeks, PQ 15 goal 60, Scenario 14 rework (Abael
     Herders goal added to the level data in `CSRLYML.GetCustomLevel`; automatic spawners off, `ScenarioScript_FH014`
     spawns pigs on odd rounds b/d and eels on even rounds c/e), Boneshaper mastery 1 career-long (summon kills from each `ScenarioResult` added up in a marker in
     `CampaignState.LootedChestTreasureTableIDs`; at 15 on a win the mastery is added to `MasteriesCompleted`).
-  - **More story events** (bit 18; `StoryEvents`): a prefix on `OutpostEventController.Action_ActivateEventForOutpost`
+  - **More story events** (bit 21; `StoryEvents`): a prefix on `OutpostEventController.Action_ActivateEventForOutpost`
     (the weekly town event draw, inside the phase command every peer runs). If the top valid card is not an attack and
     none of its options would unlock anything new, it moves to the bottom of the deck and the game draws the next valid
     card (once a week). Events are code, so each option is played out on a clone of the campaign
@@ -89,18 +99,18 @@ Mod layout, `mods/<Name>/`:
     buildings to construct, shop and craftable items, town guard cards and perks, personal quests, classes, puzzles,
     job postings, stickers. A failed play-out keeps the card. Each decision goes to the co-op log (`STORY:`), and the
     Ctrl+F5 event dump shows the verdict for every town event.
-  - **Masteries carry over** (bit 16; `KeepMasteries`): a postfix on `ScenarioController.CompleteActiveScenario` (the
+  - **Masteries carry over** (bit 22; `KeepMasteries`): a postfix on `ScenarioController.CompleteActiveScenario` (the
     scenario result every peer applies) records each mastery the game just awarded as a marker in
     `CampaignState.LootedChestTreasureTableIDs` (`FHMODS:Mastery:<id>`); a postfix on
     `CharacterController.Action_FinishCreateCharater` (both character-creation commands end there) gives a new
     character of that class the recorded masteries as completed, with their perk marks through the game's
     `Action_AddPerkMarks`. Only masteries earned while the rule is on count. Locked during online scenarios.
-  - **Show personal quest rewards** (bit 17; `QuestRewards`): a postfix on `UIPersonalQuestCard.Init` (the cards a new
+  - **Show personal quest rewards** (bit 24; `QuestRewards`): a postfix on `UIPersonalQuestCard.Init` (the cards a new
     character picks from, and the extra quest of a 15-inspiration retirement) adds a line under the goal: the building
     the quest unlocks on retirement, worked out as `CharacterController.Action_ApplyPersonalQuestRewards` does (its first
     `GetAvailableRewardIDs` envelope not yet open, else a random side scenario and item blueprint), the next one if that
     building is unlocked first, and any party member's quest that would open the same envelope first. Display only.
-  - **Game bug fixes** (bit 30; `BugFixes`): fair attack modifier shuffles. The game's `Extensions.Shuffle` is off
+  - **Game bug fixes** (bit 20; `BugFixes`): fair attack modifier shuffles. The game's `Extensions.Shuffle` is off
     by one (Sattolo's algorithm: no card stays put) and decks are built / reshuffled by inserting at `Next(0, Count)`
     (never the bottom: a +0 is always the bottom card of a new deck). Nulls and x2s come up ~6.25% of draws each instead
     of ~6.0% (`tools/amd_sim.py` simulates both). The mod adds a correct Fisher-Yates shuffle from the scenario RNG after
@@ -108,7 +118,7 @@ Mod layout, `mods/<Name>/`:
     Co-op desync fixes (see `docs/GAME_BUGS.md`): a finalizer on `MultiplayerGameController.ApplyCommand` clears
     `CampaignController._currentResult` after a failed command; transpilers swap the Strategy favor's clock-seeded
     `new FHRandom()` for the campaign RNG, Restful Slippers' `ScenarioRNG` (UI code, one PC only) for a local
-    generator, and "infuse any"'s `SharedClient.GlobalRNG` for `ScenarioRNG`.
+    generator ("infuse any"'s dice fix went when the game fixed it in 26406455).
     Gameplay fixes: no extra-build morale while a rebuild finishes; morale floored at 0; the Jeweler percentage applied
     when buying (`GetDiscountedCost(applyPerc)` inside `BuyItem`); PQ 14 trackers capped at 1 per area; season week
     `(Week - 1) % 10 + 1`; SO-10 delivery in week 2 of the right next summer; mid-chain reshuffles match in-use rolling
@@ -117,14 +127,14 @@ Mod layout, `mods/<Name>/`:
     fair shuffle with the same dice (transpilers); WO-33's "threat" town guard draws (`DrawTownGuardCard(dontUse)`) are
     filed with the used cards so the next reshuffle returns them; WO-33/34/35/71 and SO-23 attack targets are re-ordered
     (and SO-23 filtered to even IDs) to match the cards.
-  - **Milestone saves** (bit 23; `MilestoneSaves`): after the game's own autosave at the start of a scenario (round
+  - **Milestone saves** (bit 18; `MilestoneSaves`): after the game's own autosave at the start of a scenario (round
     0/1) and the first one in the outpost after a scenario ends, the host (or solo player) makes a named save with the
     game's Save menu call (`SaveData.ManualSaveCurrentAdventureData`): "Mod backup - week N - scenario X start" /
     "... - outpost". The game trims its autosaves to 15 but never deletes named saves; we keep our newest 20. Not in
     Iron Man. Nothing is sent to other players.
   - Rules marked `AffectsScenarios` (duplicate loot, Dwarf's changes, bug fixes) are locked during online scenarios:
     a rule change travels outside the scenario lockstep and could land at different moments on different PCs.
-  - **Easier item reward window** (bit 21; `RewardWindowPatches`, all item rewards): opens with nothing assigned instead of
+  - **Easier item reward window** (bit 16; `RewardWindowPatches`, all item rewards): opens with nothing assigned instead of
     the game's pre-assignment, and left-clicking another character moves an assigned item there in one click
     (unassign + assign through the window's own synced `UpdateItemsDistribution`).
 
@@ -132,7 +142,7 @@ The installer copies `game/*` from the pack into the game folder and records eve
 A BepInEx someone else installed is kept (only our plugin is added). Uninstall removes only what we placed, plus
 BepInEx's own cache/config/logs when the loader is ours. Other people's plugins are never touched.
 
-## Modifier deck odds (house rule, bit 20, display only)
+## Modifier deck odds (house rule, bit 15, display only)
 
 `DeckOdds` adds lines under the Attack Modifiers section of the game's right-click info panel
 (`UIGeneralInfoCharacter` / `UIGeneralInfoMonster.ShowStatusTab`, which already show each value as left / used): the
@@ -144,7 +154,7 @@ rolling card, starting the draw). A character shows their own deck; a monster sh
 non-rolling card is left, the whole deck counts (it reshuffles mid-draw). Up to v0.6.5 the line went in the pop-out by
 the hand (`ModifiersDisplayController`), which the game keeps in a hidden group, so it never showed.
 
-## Scenario map file (house rule, bit 19, display only)
+## Scenario map file (house rule, bit 14, display only)
 
 `ScenarioProgress` writes the campaign's progress to `<game>\FrosthavenMods\scenarios\progress-<campaign name>.txt`
 after each of the game's autosaves (postfix on `SaveData.AutoSaveCurrentAdventureData`, like Milestone saves):
@@ -153,7 +163,7 @@ unlocked, completed (with the ending) and locked-out scenarios (`CampaignState.U
 the travel unlocks (sled, boat, climbing gear). The save files are a binary .NET format, so this is the readable copy
 for `tools/scenario_map.py`. It reads the campaign state and sends nothing.
 
-## Battle stats (house rule, bit 22, display only)
+## Battle stats (house rule, bit 17, display only)
 
 With the **Battle stats** rule on, the post-scenario Statistics page (the screen with XP and accolades) gets about 40 extra rows in six sections
 (`BattleStats`). The game records ~40 kinds of events per character per scenario (`CPlayerStats` lists, filled by

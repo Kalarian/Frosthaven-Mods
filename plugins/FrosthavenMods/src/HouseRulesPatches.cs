@@ -10,9 +10,17 @@ using UnityEngine;
 namespace FrosthavenMods
 {
     /// <summary>
-    /// Turns the game's hidden House Rules screen (Options > House Rules, campaign only) on and fills it with our rules.
-    /// In this build the screen is unreachable because GameSettingsService.ValidCampaignRules is None. We leave the
-    /// vanilla rules hidden (some are unfinished, e.g. MergedPartyResources has no code behind it) and append our own.
+    /// Our switches on the game's House Rules screen (Options > House Rules in a campaign, and the new-campaign window's
+    /// settings). Since Steam build 26406455 (2026-11-04) the game shows that screen itself, with its own rules
+    /// (Temporary Enhancements and Unlock Previous Characters as "campaign specific", then Reduced Randomness, Unlearn
+    /// All Ability Cards, Trade Quest Loot and Optional Healing); we append a "Mod pack rules" caption and our rows to its
+    /// "general" list. (Until that build the screen was unreachable and we forced it on, and the game never read the
+    /// rules back from the save; both patches went when the game did it itself.)
+    ///
+    /// Also, under "Game bug fixes", guards for the game's own rows (finding 6 of the 2026-11-05 official-rules review):
+    /// the game makes its general rules interactable for anyone outside a scenario, a co-op client included, and lets
+    /// Optional Healing change during online scenarios, outside the lockstep; and its "Restore defaults" button calls
+    /// every row's callback, greyed or not.
     /// </summary>
     [HarmonyPatch]
     internal static class HouseRulesPatches
@@ -20,14 +28,9 @@ namespace FrosthavenMods
         // DTOs we created, so GetSettingsDTO can give them a callback that reads the rules at click time.
         private static readonly ConditionalWeakTable<CampaignSettingDTO, ModRules.Rule> Ours = new ConditionalWeakTable<CampaignSettingDTO, ModRules.Rule>();
 
-        /// <summary>Show the House Rules entry in the options menu for campaigns.</summary>
-        [HarmonyPatch(typeof(GameSettingsService), nameof(GameSettingsService.CanShowHouseRulesOptions))]
-        [HarmonyPostfix]
-        private static void ShowHouseRules(ref bool __result)
-        {
-            if (!__result && SaveData.Instance?.Global != null && SaveData.Instance.Global.GameMode == EGameMode.Campaign)
-                __result = true;
-        }
+        // The game's own rows, by their rule (GetRuleDTO builds them).
+        private sealed class Official { public ERulesFlag Flag; }
+        private static readonly ConditionalWeakTable<CampaignSettingDTO, Official> Theirs = new ConditionalWeakTable<CampaignSettingDTO, Official>();
 
         /// <summary>Append our rules to the "general" (changeable mid-campaign) list. Used by the in-game screen and the
         /// new-campaign window alike.</summary>
@@ -56,11 +59,16 @@ namespace FrosthavenMods
                         NameLocalized = r.Name,
                         DescriptionLocalized = r.Description + Note(blocked),
                         TooltipLocalized = r.Description + Note(blocked),
-                        Value = new CampaignSettingDTO.SettingValue(isOn, false),
+                        // the default is what "Restore defaults" puts back: on for a rule that is on by default
+                        Value = new CampaignSettingDTO.SettingValue(isOn, r.DefaultOn),
+                        Icon = IconOf(r),
                         Interactable = interactable && blocked == null,
                         OnValueChange = result =>
                         {
-                            if (result is bool on && Blocked(r, on) == null) onRuleChangeCallback?.Invoke(r.Flag, on != r.Inverted);
+                            if (!(result is bool on) || Blocked(r, on) != null) return;
+                            // the new-campaign window collects the number bit by bit: stamp it with our layout marker too
+                            onRuleChangeCallback?.Invoke(ModRules.Layout, true);
+                            onRuleChangeCallback?.Invoke(r.Flag, on != r.Inverted);
                         },
                     };
                     Ours.Add(dto, r);
@@ -71,6 +79,23 @@ namespace FrosthavenMods
             {
                 Plugin.Log.LogError("House rules: could not add the mod rules to the settings screen: " + e);
             }
+        }
+
+        /// <summary>Our row's icon, from the game's own generic icon list (null, the prefab's own, if it isn't there).</summary>
+        private static Sprite IconOf(ModRules.Rule r)
+        {
+            if (string.IsNullOrEmpty(r.Icon)) return null;
+            try { return UIInfoTools.Instance?.GetGenericIcon(r.Icon); }
+            catch { return null; }
+        }
+
+        /// <summary>Remember which rule each of the game's own rows is for.</summary>
+        [HarmonyPatch(typeof(GameSettingsService), "GetRuleDTO")]
+        [HarmonyPostfix]
+        private static void TagOfficial(ERulesFlag rule, CampaignSettingDTO __result)
+        {
+            // (a new DTO each call; Add, not AddOrUpdate, which the game's Mono runtime may lack)
+            if (__result != null && !Theirs.TryGetValue(__result, out _)) Theirs.Add(__result, new Official { Flag = rule });
         }
 
         /// <summary>The game only allows house-rule changes on the map/outpost, but the prologue is scenarios back to back.
@@ -93,8 +118,29 @@ namespace FrosthavenMods
             catch { return false; }
         }
 
-        /// <summary>The in-game screen's own callback captures the rules as they were when the screen opened, so flipping
-        /// two switches in a row would undo the first. Our switches read the current rules at click time instead.</summary>
+        private static bool InScenario()
+        {
+            try { return SaveData.Instance?.Global?.CurrentGameState == EGameState.Scenario; }
+            catch { return false; }
+        }
+
+        /// <summary>Whether the game's own rule <paramref name="flag"/> may change now, with "Game bug fixes" on: the game's
+        /// "campaign specific" rules only in the new-campaign window (never through the in-game screen); its general rules
+        /// only by the host or a solo player (the game's own host check, which it drops for them), not in a scenario
+        /// (the game's own rule), and Optional Healing, which the game allows in scenarios, not in an online one.</summary>
+        private static bool OfficialChangeAllowed(ERulesFlag flag)
+        {
+            if (flag == ERulesFlag.TemporaryEnhancements || flag == ERulesFlag.UnlockPreviouslyUnlockedCharacters) return false;
+            if (!CanChangeOurRulesNow()) return false;
+            if (flag == ERulesFlag.OptionalLongRestRegenHeal) return !OnlineScenario();
+            return !InScenario();
+        }
+
+        /// <summary>Our switches read the current rules at click time (the game's own callback in this screen captures the
+        /// rules from when the window was built; the game fixed that for its own rows in 26406455, NEW
+        /// GameSettingsService.cs:23-34, but our rows keep their own callback for the lock, guard and backup logic), and
+        /// they work only for the host or a solo player, also when "Restore defaults" calls them. With "Game bug fixes" on,
+        /// the game's own rows get the same host-only guard (see OfficialChangeAllowed).</summary>
         [HarmonyPatch(typeof(GameSettingsService), nameof(GameSettingsService.GetSettingsDTO))]
         [HarmonyPostfix]
         private static void FreshCallbacks(ref UICampaignSettingsWindow.Params __result)
@@ -102,8 +148,15 @@ namespace FrosthavenMods
             if (__result.General == null) return;
             bool canChange = CanChangeOurRulesNow();
             bool onlineScenario = OnlineScenario();
-            foreach (CampaignSettingDTO dto in __result.General)
+            bool fixes = ModRules.IsOn(ModRules.BugFixes);
+            foreach (CampaignSettingDTO dto in __result.General.Concat(__result.CampaignSpecific ?? Enumerable.Empty<CampaignSettingDTO>()))
             {
+                if (dto == null) continue;
+                if (Theirs.TryGetValue(dto, out Official official))
+                {
+                    if (fixes) GuardOfficial(dto, official.Flag);
+                    continue;
+                }
                 if (!Ours.TryGetValue(dto, out ModRules.Rule r)) continue;
                 bool locked = r.AffectsScenarios && onlineScenario;
                 string blocked = locked ? null : Blocked(r, !r.OnIn(ModRules.Current));
@@ -115,11 +168,44 @@ namespace FrosthavenMods
                 dto.OnValueChange = result =>
                 {
                     if (!(result is bool on)) return;
+                    if (!CanChangeOurRulesNow()) return;                  // host or solo only ("Restore defaults" too)
                     if (r.AffectsScenarios && OnlineScenario()) return; // locked (see ModRules.Rule.AffectsScenarios)
                     if (Blocked(r, on) != null) return;                  // greyed out (see ModRules.Rule.Blocked)
+                    if (on == r.OnIn(ModRules.Current)) return;          // already so ("Restore defaults" calls every row)
                     Change(r, on);
                 };
             }
+        }
+
+        private static void GuardOfficial(CampaignSettingDTO dto, ERulesFlag flag)
+        {
+            bool allowed = OfficialChangeAllowed(flag);
+            if (dto.Interactable && !allowed)
+            {
+                dto.Interactable = false;
+                if (flag == ERulesFlag.OptionalLongRestRegenHeal && OnlineScenario())
+                {
+                    dto.DescriptionLocalized += ModRules.LockedNote;
+                    dto.TooltipLocalized += ModRules.LockedNote;
+                }
+                else if (FFSNetwork.IsOnline && !FFSNetwork.IsHost)
+                {
+                    string note = "\n\n" + ModRules.Red("(Only the host can change this.)");
+                    dto.DescriptionLocalized += note;
+                    dto.TooltipLocalized += note;
+                }
+            }
+            Action<object> game = dto.OnValueChange;
+            dto.OnValueChange = result =>
+            {
+                if (!OfficialChangeAllowed(flag))
+                {
+                    if (result is bool b && b != ModRules.IsOn(flag))
+                        CoopLog.Write($"OFFICIAL RULE {flag} -> {(b ? "on" : "off")} refused here (Game bug fixes: host only / locked now) role={CoopLog.Role()}");
+                    return;
+                }
+                game?.Invoke(result);
+            };
         }
 
         /// <summary>Why <paramref name="r"/> can't be switched to <paramref name="wantOn"/> now, or null (never throws).</summary>
@@ -153,33 +239,12 @@ namespace FrosthavenMods
                     data = SaveData.Instance?.Global?.CurrentAdventureData;
                     if (data == null) return;
                 }
-                ERulesFlag next = r.Switch(data.Rules, on);
+                ERulesFlag next = r.Switch(data.Rules, on) | ModRules.Layout;
                 CoopLog.Write($"RULES CHANGED here: '{r.Name}' -> {(on ? "on" : "off")} (rules {(int)data.Rules:X} -> {(int)next:X}: {ModRules.Describe(next)}) role={CoopLog.Role()}");
                 data.ChangeCampaignRules(next);
                 CoopLog.Snapshot("after rule change");
             }
             catch (Exception e) { Plugin.Log.LogError($"House rules: could not change '{r.Name}': {e}"); }
-        }
-
-        /// <summary>Game bug: the rules are written to the save header but ApplyHeader never reads them back, so every
-        /// house rule would reset to off on reload. Restore them.</summary>
-        [HarmonyPatch(typeof(PartyAdventureData), "ApplyHeader")]
-        [HarmonyPostfix]
-        private static void RestoreRulesFromHeader(PartyAdventureData __instance, PartyAdventureData.Header header)
-        {
-            try
-            {
-                // Steam build 26406455 (2026-11-04) reads them back itself (ApplyHeader sets Rules), so this now returns here;
-                // kept for older game builds
-                if (header.Rules == __instance.Rules) return;
-                AccessTools.PropertySetter(typeof(PartyAdventureData), nameof(PartyAdventureData.Rules)).Invoke(__instance, new object[] { header.Rules });
-                if ((header.Rules & ModRules.Mask) != 0)
-                    CoopLog.Write($"RULES LOADED '{header.CampaignName}': {ModRules.Describe(header.Rules)} (rules {(int)header.Rules:X})");
-            }
-            catch (Exception e)
-            {
-                Plugin.Log.LogError("House rules: could not restore the saved rules: " + e);
-            }
         }
 
         /// <summary>Clients get rule changes through this network action; log them so a co-op test can be checked.</summary>
@@ -192,8 +257,9 @@ namespace FrosthavenMods
             CoopLog.Snapshot("after rules received");
         }
 
-        /// <summary>Game bug: the settings window destroys its rows on every rebuild but never empties its row list, so the
-        /// list grows with destroyed objects each time a switch is flipped.</summary>
+        /// <summary>Game bug (still in 26406455: UICampaignSettingsWindow.cs is unchanged): the settings window destroys its
+        /// rows on every rebuild but never empties its row list, so the list grows with destroyed objects each time a
+        /// switch is flipped.</summary>
         [HarmonyPatch(typeof(UICampaignSettingsWindow), "ClearSettingsContainer")]
         [HarmonyPostfix]
         private static void ClearRowList(List<GameObject> ___m_SettingRows)
