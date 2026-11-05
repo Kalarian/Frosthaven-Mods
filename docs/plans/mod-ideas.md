@@ -15,8 +15,8 @@ Sources: an r/Gloomhaven thread asking for mod ideas (2026-10-27, export read 20
 | The party decides monster ties, wild elements monsters infuse or consume | Planned: `player-decisions.md` |
 | Co-op desync fixes | Built: Game bug fixes |
 | Pass resources between characters | Built: Tradeable resources and equipment |
-| No x2/null in modifier decks | Built: Reduced randomness |
-| Every house rule from Gloomhaven digital | Covered: its only house rules are Reduced randomness (built) and four that switch Gloomhaven to Frosthaven's own rules |
+| No x2/null in modifier decks | **Done by the game** (Steam build 26406455, 2026-11-04): its own Reduced Randomness house rule; our switch was removed. The mods still fix its allied/neutral monster decks (Game bug fixes) |
+| Every house rule from Gloomhaven digital | Covered: its only house rules are Reduced randomness (now the game's own) and four that switch Gloomhaven to Frosthaven's own rules |
 | Gloomhaven 1st edition classes; 2nd edition | Built (1st edition); 2nd edition planned: see the gh-second-edition plan |
 
 ## Open ideas
@@ -28,7 +28,7 @@ Sources: an r/Gloomhaven thread asking for mod ideas (2026-10-27, export read 20
 | Choose the short rest order | Rests are resolved in order; Geminate's short rest perk (and locked classes') care about it. Fits the long rest order plan. | S, with the long rest plan |
 | Short rest while the others are still picking cards | Today everyone has to lock in cards before a short rest can happen | M |
 | Do "your turn" things late: at end of round or during card selection | Realising you needed a short rest, drinking a potion to infuse an element you forgot, a stamina potion. The OP replied "shouldn't be too tough" | M |
-| Decline the heal of a long rest or regenerate | Drifter's Continuous Health (+2 to the next 6 heals) gets used up on a wasted heal at full health; battle goals too | S |
+| ~~Decline the heal of a long rest or regenerate~~ | **Done by the game** (26406455): its Optional Healing house rule. The Berserker 2e's Tireless Retribution honours it | - |
 
 ### Information on screen
 
@@ -58,8 +58,8 @@ Sources: an r/Gloomhaven thread asking for mod ideas (2026-10-27, export read 20
 | Randomized campaign: random starting six classes, unlocks in random order (same conditions) | | M |
 | Campaign import tool (from a physical campaign) | Asked for all through early access | L |
 | Prompt to retire at level 9 (Gloomhaven digital's generic retirement) | | S-M |
-| Respec for 10 gold x level before the respec building exists | FH's building charges 8/6/4 gold per level | S |
-| Reduced randomness variant: change only the null and x2, keep curses and blesses as null and x2 | Ours turns curses into -2 and blesses into +2 too | S |
+| ~~Respec for 10 gold x level before the respec building exists~~ | **Done by the game** (26406455): its Unlearn All Ability Cards house rule (10 gold x level without the Library) | - |
+| Reduced randomness variant: change only the null and x2, keep curses and blesses as null and x2 | The game's own rule (26406455) turns curses into -2 and blesses into +2 too; a variant would build on it | S |
 | Name the boat | No prompt in the digital game | S |
 | Outpost and road events whose one-off mechanics weren't implemented | Needs a list of which events; none named in the thread | ? |
 | The puzzle book | Mostly undeveloped in digital; large | L |
