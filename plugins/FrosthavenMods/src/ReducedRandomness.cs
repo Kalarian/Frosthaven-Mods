@@ -74,11 +74,18 @@ namespace FrosthavenMods
         // decks come from the scenario's EnemyClassManagerState (CMonsterAttackModifierDeck.ResetAttackModifiers returns
         // right after LoadCardPool when that state already lists the cards, and LoadAttackModifierDeck then puts the
         // state's standard pool and cards back): bench 2026-11-05 saw *0 and *2 in both decks while the enemy decks
-        // were reduced. So, right where the game sets the enemy decks' pool (UnityGameEditorRuntime.ApplyMapData,
-        // SetPoolAndLoadCards with the campaign's monster deck), the Ally and Neutral decks get the same treatment with
-        // the reduced monster deck, whenever the deck still holds a card the reduced deck lacks (at the scenario's
-        // first load, or a later load of a save made before this fix). ApplyMapData runs on every PC at scenario load,
-        // from the same synced state and scenario dice, as the game's own enemy-deck call does.
+        // were reduced. So, right where the game sets the enemy decks' pool (UnityGameEditorRuntime.ApplyMapData), the
+        // Ally and Neutral decks are put on the reduced monster deck whenever they still hold a card it lacks.
+        //
+        // Round 2 of the bench (2026-11-05) found every load still restoring the standard deck, even from a save written
+        // after the fix, and ApplyMapData running twice per load (FastReload calls it again), so a full rebuild
+        // reshuffled the deck and dropped its discards at every load. Now the change is a swap in place, card for card:
+        // each card only the standard deck has (the null AMC_Basic_T0, the x2 AMC_Basic_T2) becomes the card only the
+        // reduced deck has in the same place (AMC_Basic_M2_Shuffle, AMC_Basic_P2_Shuffle; paired in deck-file order) in
+        // the pool, the draw pile and the discards. No dice are used and the draw order and discards are kept, so doing it
+        // again on a later load changes nothing else; the scenario's deck state (EnemyClassManagerState, what saves and
+        // Load() use) is written from the swapped deck too. Logged once per deck per scenario. If the two decks ever stop
+        // pairing up one for one, it falls back to the earlier full rebuild.
 
         [HarmonyPatch(typeof(UnityGameEditorRuntime), nameof(UnityGameEditorRuntime.ApplyMapData))]
         [HarmonyPrefix]
@@ -106,25 +113,55 @@ namespace FrosthavenMods
                 }
                 if (reducedDeck == null) return;
                 List<AttackModifierYMLData> pool = reducedDeck.GetAllAttackModifiers;
+                List<AttackModifierYMLData> standard = standardDeck?.GetAllAttackModifiers ?? new List<AttackModifierYMLData>();
                 var reducedNames = new HashSet<string>(pool.Select(c => c.Name));
-                var standardOnly = new HashSet<string>((standardDeck?.GetAllAttackModifiers ?? new List<AttackModifierYMLData>())
-                    .Select(c => c.Name).Where(n => !reducedNames.Contains(n)));
-                Rebuild("Ally", MonsterClassManager.AlliedMonsterAttackModifierDeck, decks.AlliedMonsterAttackModifierDeck, pool, standardOnly, __state);
-                Rebuild("Neutral", MonsterClassManager.NeutralMonsterAttackModifierDeck, decks.NeutralMonsterAttackModifierDeck, pool, standardOnly, __state);
+                var standardNames = new HashSet<string>(standard.Select(c => c.Name));
+                // the cards only one of the two decks has, in deck-file order, paired by place
+                List<string> standardOnly = standard.Select(c => c.Name).Where(n => !reducedNames.Contains(n)).Distinct().ToList();
+                List<AttackModifierYMLData> reducedOnly = pool.Where(c => !standardNames.Contains(c.Name)).GroupBy(c => c.Name).Select(g => g.First()).ToList();
+                Dictionary<string, AttackModifierYMLData> swap = standardOnly.Count == reducedOnly.Count
+                    ? standardOnly.Select((n, i) => new { n, c = reducedOnly[i] }).ToDictionary(x => x.n, x => x.c)
+                    : null;
+                Fix("Ally", MonsterClassManager.AlliedMonsterAttackModifierDeck, decks.AlliedMonsterAttackModifierDeck, pool, new HashSet<string>(standardOnly), swap, __state);
+                Fix("Neutral", MonsterClassManager.NeutralMonsterAttackModifierDeck, decks.NeutralMonsterAttackModifierDeck, pool, new HashSet<string>(standardOnly), swap, __state);
             }
             catch (Exception e) { Report(e); }
         }
 
-        private static void Rebuild(string which, CMonsterAttackModifierDeck deck, AttackModifierDeckState state, List<AttackModifierYMLData> pool,
-                                    HashSet<string> standardOnly, bool firstLoad)
+        private static readonly HashSet<string> _deckLogged = new HashSet<string>();   // "Ally"/"Neutral", per scenario
+
+        private static void Fix(string which, CMonsterAttackModifierDeck deck, AttackModifierDeckState state, List<AttackModifierYMLData> pool,
+                                HashSet<string> standardOnly, Dictionary<string, AttackModifierYMLData> swap, bool firstLoad)
         {
             if (deck == null) return;
-            bool stale = deck.AttackModifierCardsPool.Concat(deck.AttackModifierCards).Concat(deck.DiscardedAttackModifierCards)
-                .Any(c => c != null && standardOnly.Contains(c.Name));
-            if (!stale) return;   // already reduced (the flag above built it so, or an earlier load did)
-            deck.SetPoolAndLoadCards(state, pool, shuffle: true, forceResetAvailable: true);
-            Plugin.Log.LogInfo($"Game bug fixes: Reduced Randomness: the {which} monster deck uses the reduced deck ({deck.AttackModifierCards.Count} cards" +
-                               (firstLoad ? ", scenario start)" : ", rebuilt: the save had the standard deck)"));
+            int inPool = deck.AttackModifierCardsPool.Count(c => c != null && standardOnly.Contains(c.Name));
+            int inDraw = deck.AttackModifierCards.Count(c => c != null && standardOnly.Contains(c.Name));
+            int inDiscard = deck.DiscardedAttackModifierCards.Count(c => c != null && standardOnly.Contains(c.Name));
+            if (inPool + inDraw + inDiscard == 0) return;   // already reduced
+            string how;
+            if (swap != null)
+            {
+                Swap(deck.AttackModifierCardsPool, swap);
+                Swap(deck.AttackModifierCards, swap);
+                Swap(deck.DiscardedAttackModifierCards, swap);
+                how = $"swapped in place: {inPool} in the pool, {inDraw} in the draw pile, {inDiscard} in the discards";
+            }
+            else
+            {
+                deck.SetPoolAndLoadCards(state, pool, shuffle: true, forceResetAvailable: true);
+                how = "rebuilt and shuffled (the two decks don't pair up card for card)";
+            }
+            state?.SaveMonster(deck);   // the scenario's deck state, which saves and Load() use
+            if (_deckLogged.Add(which))
+                Plugin.Log.LogInfo($"Game bug fixes: Reduced Randomness: the {which} monster deck uses the reduced deck ({how}; " +
+                                   (firstLoad ? "scenario start)" : "loaded with the standard deck)"));
+        }
+
+        private static void Swap(List<AttackModifierYMLData> cards, Dictionary<string, AttackModifierYMLData> swap)
+        {
+            if (cards == null) return;
+            for (int i = 0; i < cards.Count; i++)
+                if (cards[i] != null && swap.TryGetValue(cards[i].Name, out AttackModifierYMLData to)) cards[i] = to;
         }
 
         [HarmonyPatch(typeof(ScenarioManager), nameof(ScenarioManager.Unload))]
@@ -132,6 +169,7 @@ namespace FrosthavenMods
         private static void ScenarioUnloaded()
         {
             _loggedThisScenario = false;
+            _deckLogged.Clear();
             try { Set(false); } catch (Exception e) { Report(e); }
         }
 

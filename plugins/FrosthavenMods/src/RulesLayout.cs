@@ -1,4 +1,6 @@
 using System;
+using System.Collections.Generic;
+using System.Linq;
 using HarmonyLib;
 
 namespace FrosthavenMods
@@ -30,16 +32,47 @@ namespace FrosthavenMods
             {
                 ERulesFlag before = __instance.Rules;
                 ERulesFlag after = ModRules.Migrate(before);
-                if (after == before) return;
-                SetRules.Invoke(__instance, new object[] { after });
-                // a vanilla campaign only gains the marker: not worth a line
-                if (((int)before & 0x7FFFF000) != 0)
-                    CoopLog.Write($"RULES LAYOUT migrated '{header.CampaignName}': {(int)before:X8} -> {(int)after:X8} ({ModRules.Describe(after)})");
+                if (after != before)
+                {
+                    SetRules.Invoke(__instance, new object[] { after });
+                    // a vanilla campaign only gains the marker: not worth a line
+                    if (((int)before & 0x7FFFF000) != 0)
+                        CoopLog.Write($"RULES LAYOUT migrated '{header.CampaignName}': {(int)before:X8} -> {(int)after:X8} ({ModRules.Describe(after)})");
+                }
+                PackSwitchesFromCharacters(__instance, header.CampaignName);
             }
             catch (Exception e)
             {
                 Plugin.Log.LogError("House rules: could not move the campaign's mod switches to the current bit layout: " + e);
             }
+        }
+
+        /// <summary>A pack's switch is on whenever the campaign has a character of one of its classes (playing, benched or
+        /// retired). The old layout had no 2nd edition bit to carry over for a campaign that got its 2e classes another
+        /// way (bench 2026-11-05: "GH Mods" plays four 2e classes with the 2e row INACTIVE), and a switch can't be turned
+        /// off while such a character exists (GHClassesRule.WhyBlocked), so a campaign with one and the switch off is
+        /// inconsistent: set the bit. Runs on every load with the campaign state (the Load list's header-only previews have
+        /// none), on every PC from the same state, so they agree; never clears a bit. Needs the pack installed to know its
+        /// classes (without it the switch is refused anyway).</summary>
+        private static void PackSwitchesFromCharacters(PartyAdventureData data, string campaign)
+        {
+            FHRL.CampaignState state = data.FrosthavenSaveData?.GameState;
+            if (state == null) return;
+            var ids = new HashSet<string>();
+            if (state.AllCharacters != null) foreach (FHRL.CharacterState c in state.AllCharacters) if (c != null) ids.Add(c.ClassID.ID);
+            if (state.RetiredCharacters != null) foreach (FHRL.CharacterState c in state.RetiredCharacters) if (c != null) ids.Add(c.ClassID.ID);
+            if (ids.Count == 0) return;
+            ERulesFlag rules = data.Rules, next = rules;
+            foreach (int edition in new[] { 1, 2 })
+            {
+                ERulesFlag flag = GHClassesRule.FlagOf(edition);
+                if ((next & flag) != 0) continue;
+                List<string> used = GHClasses.PackClasses(edition).Select(c => c.ID).Where(id => id != null && ids.Contains(id)).ToList();
+                if (used.Count == 0) continue;
+                next |= flag;
+                CoopLog.Write($"RULES PACK SWITCH '{campaign}': Gloomhaven classes ({(edition == 2 ? "2nd" : "1st")} edition) turned on: the campaign has characters of {string.Join(",", used)}");
+            }
+            if (next != rules) SetRules.Invoke(data, new object[] { next });
         }
 
         /// <summary>Every rules number that reaches the game's rules change is in the current layout (it was built from

@@ -68,8 +68,11 @@ def main():
     missing = [n for n in used if n not in have]
     for n in missing:
         print(f"MISSING {n}: not in UIInfoTools.genericIcons (the row would show the WIP diamond)")
-    print(f"rule_icons: {len(used)} row icons, {len(names)} sprites in genericIcons, {len(missing)} missing")
-    return 1 if missing else 0
+    twice = sorted({n for n in used if used.count(n) > 1})
+    for n in twice:
+        print(f"TWICE {n}: two rows share this icon")
+    print(f"rule_icons: {len(used)} row icons, {len(names)} sprites in genericIcons, {len(missing)} missing, {len(twice)} shared")
+    return 1 if missing or twice else 0
 
 
 if __name__ == "__main__":
