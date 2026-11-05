@@ -4,6 +4,7 @@ using System.Linq;
 using System.Reflection;
 using System.Runtime.CompilerServices;
 using FHGUI;
+using FHGUI.Common;
 using FHRL;
 using HarmonyLib;
 using UnityEngine;
@@ -172,6 +173,22 @@ namespace FrosthavenMods
             return list;
         }
 
+        /// <summary>With the game's Unlock Previous Characters rule on in this campaign: the edition's pack classes this
+        /// PC's codex has seen unlocked (the game records CODEX_Unlock_&lt;class&gt; on every class unlock event, envelope
+        /// unlocks of pack classes included, FHMapView.cs:575-582). The official rule opens Frosthaven's such classes
+        /// when a campaign starts (PartyAdventureData.cs:748-765); a pack switched on later in that campaign gets the same
+        /// for its classes here. Only the host or a solo player acts on it, so its codex decides. Empty otherwise.</summary>
+        internal static List<CharacterClassID> CodexOpened(CampaignState state, DefRepository repo, int edition)
+        {
+            var list = new List<CharacterClassID>();
+            if (state?.Settings == null || !state.Settings.UnlockPreviouslyUnlockedCharacters) return list;
+            var tags = SharedLibrary.Achievments.GlobalStatRepository.Instance?.UnlockedCodexTags;
+            if (tags == null) return list;
+            foreach (CharacterClassID id in PackClassIDs(repo, edition))
+                if (tags.HasValue(FHUICodexUtils.CodexHeroIDToUnlockTag(id))) list.Add(id);
+            return list;
+        }
+
         private static string ShortName(CharacterClassID id) =>
             id.ID != null && id.ID.EndsWith("ID", StringComparison.Ordinal) ? id.ID.Substring(0, id.ID.Length - 2) : id.ID;
 
@@ -306,8 +323,9 @@ namespace FrosthavenMods
                 {
                     // an envelope class nothing in the campaign names (no character, retired character, enhanced card, pending
                     // choice, and no unlock line: a class a retirement opened has one, the switch's own unlocks don't)
+                    List<CharacterClassID> codex = CodexOpened(state, repo, edition);
                     List<CharacterClassID> spare = Select(repo, false, edition)
-                        .Where(id => state.UnlockedClassIDs.Contains(id) && ClassInUse(state, repo, id) == null).ToList();
+                        .Where(id => state.UnlockedClassIDs.Contains(id) && ClassInUse(state, repo, id) == null && !codex.Contains(id)).ToList();
                     if (spare.Count > 0 && _issued.Add("relock" + edition))
                     {
                         CoopLog.Write($"PACK CLASSES all open turned off: back into the envelopes: {string.Join(",", spare.Select(i => i.ID))}");
@@ -317,6 +335,13 @@ namespace FrosthavenMods
                     }
                 }
                 List<CharacterClassID> want = on ? StartingClassIDs(repo, edition) : pack;
+                if (on)
+                {
+                    List<CharacterClassID> codex = CodexOpened(state, repo, edition).Where(id => !state.UnlockedClassIDs.Contains(id) && !want.Contains(id)).ToList();
+                    if (codex.Count > 0 && !_issued.Contains(edition + "on"))
+                        CoopLog.Write($"PACK CLASSES Unlock Previous Characters: opening the codex's {string.Join(",", codex.Select(i => i.ID))}");
+                    want = want.Concat(codex).ToList();
+                }
                 bool allIn = want.All(state.UnlockedClassIDs.Contains);
                 bool anyIn = pack.Any(state.UnlockedClassIDs.Contains);
                 if (on ? allIn : !anyIn) continue;
@@ -340,7 +365,7 @@ namespace FrosthavenMods
         /// <summary>The game's own conditions for an outpost change (minus the map-only one, checked by the caller):
         /// not starting or shutting the network down, no command results waiting, no scenario entered; online: the
         /// host, with its host-check copy up and nobody joining or connecting.</summary>
-        private static bool CanIssueNow(FHMapChoreographer map)
+        internal static bool CanIssueNow(FHMapChoreographer map)
         {
             if (FFSNetwork.IsShuttingDown || FFSNetwork.IsStartingUp) return false;
             if (map.GameClient == null || map.GameClient.HasUnprocessedResults) return false;
