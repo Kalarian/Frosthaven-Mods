@@ -87,5 +87,20 @@ from 88 to 89.
 | O11 | PQ 6 can count up to 3 times in one outpost phase | likely | Quest progresses too fast |
 | O12 | The low-morale section swap leaks into a new campaign started in the same session | likely | Low |
 
+## Found later (outside the audit)
+
+| # | Bug | Where | Status | Effect |
+|---|---|---|---|---|
+| L1 ✅ | The Load window's save preview shows each hero's level and gold from when they last went on a scenario | `PartyAdventureData.GenerateHeader` (reads the Gloomhaven-era party copy) | verified (2026-10-29) | A party levelled in the outpost reads as level 1 (display only) |
+| L2 | Hand management: clicking another party member kept the first character's cards, read-only, under the new name | `HandManagementViewState.OnShow` | verified; **fixed by the game in Steam build 26406455 (patch note line 37), our fix removed 2026-11-05**. Pending: one co-op check of a client clicking a character they don't own | Display only |
+| L3 ✅ | Official Reduced Randomness (26406455): scenario allies and neutral monsters still use the standard monster deck | the reduced pool goes only to the Enemy/Enemy2 decks (`UnityGameEditorRuntime.cs:665-670`); Ally/Neutral decks and pool-less rebuilds read `ScenarioManager.HouseRulesSettings`, which Frosthaven never sets (`CMonsterAttackModifierDeck.LoadCardPool`) | confirmed (code, 2026-11-05) | Allies draw nulls and x2s under the rule |
+| L4 ✅ | Official House Rules (26406455) can be toggled by a co-op client in the outpost; Optional Healing can change during an online scenario | `GameSettingsService.PopulateSettingsDTO` replaces the host check with `!inScenario` for Reduced Randomness, Unlearn, Trade Quest Loot; Optional Healing is "valid in scenarios" and travels as a side action outside the lockstep | confirmed (code); needs a co-op check | A non-host changes campaign rules; a mid-scenario change could land at different moments on different PCs |
+| L5 ✅ | "Restore defaults" on the House Rules screen calls every row's callback, greyed or not | `UICampaignSettingsWindow.RestoreDefaultSettings` | confirmed (code) | In a running campaign it switches off Temporary Enhancements and Unlock Previous Characters, rules the screen shows as fixed |
+
+L3-L5 are fixed by **Game bug fixes** (L3 in `ReducedRandomness.cs`, L4/L5 in `HouseRulesPatches.GuardOfficial`). Not a game
+bug but related: campaigns that had the mod's former Reduced randomness switch on have the rule bit set while the game's
+new `CampaignSettings.ReducedRandomness` field loaded false (no save migration, and the game syncs the two only when the
+rules number changes), so they played standard decks; the mods repair that on load, always (`ReducedRandomness.cs`).
+
 Full per-item details (code excerpts, rulebook references, suspects checked and found correct) are in the audit reports
 kept outside the repo (they quote decompiled code).
