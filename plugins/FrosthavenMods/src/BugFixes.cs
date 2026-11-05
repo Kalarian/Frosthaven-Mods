@@ -453,6 +453,9 @@ namespace FrosthavenMods
                     if (SetHealthUnknown.Add(key)) Plugin.Log.LogInfo($"Game bug fixes: a 'set hit points to {setTo}' prevent not on the list ({key}): left as the game does it");
                     return;
                 }
+                // the end of this damage keeps exactly the printed value, whatever another toggled prevent hands back after
+                // this step (Numb the Pain-style partial prevents heal theirs: SetHealthPin)
+                SetHealthPin.Pin(damagedActor, setTo.Value, "Game bug fixes: " + which);
                 int was = damagedActor.Health;
                 if (was >= setTo.Value) return;   // the avoid route already restored them
                 damagedActor.Healed(setTo.Value - was, ignoreTokens: true, report: false, actualHeal: false, triggerGenericHealFinished: false);
