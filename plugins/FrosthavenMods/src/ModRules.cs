@@ -135,7 +135,7 @@ namespace FrosthavenMods
             new Rule
             {
                 Flag = GloomhavenClasses,
-                Icon = "FH_ICO_Diff_Veteran",
+                Icon = "FH_Filter_Head_OFF",
                 Name = "Gloomhaven classes (1st edition) [WIP]",
                 Description = "Adds Gloomhaven's 21 classes to this campaign: the 17 from Gloomhaven and the four from " +
                               "Jaws of the Lion, each with its own cards, 3D model, animations and sounds. [WIP]: the classes " +
@@ -162,7 +162,7 @@ namespace FrosthavenMods
             new Rule
             {
                 Flag = GloomhavenClasses2e,
-                Icon = "FH_ICO_Diff_Hard",
+                Icon = "FH_Filter_Body_OFF",
                 Name = "Gloomhaven classes (2nd edition) [WIP]",
                 Description = "Adds the classes of Gloomhaven's second edition to this campaign: the Bruiser, Cragheart, " +
                               "Mindthief, Silent Knife, Spellweaver and Tinkerer open the moment this is turned on, and the " +
@@ -210,7 +210,7 @@ namespace FrosthavenMods
             {
                 Flag = ShareDuplicateLoot,
                 AffectsScenarios = true,
-                Icon = "FH_UI_Icon_BattleStat_ItemsLooted",
+                Icon = "FH_Filter_Any_OFF",
                 Name = "Trade duplicate loot (mod)",
                 Description = "Covers what the game's own Trade Quest Loot leaves out. When a character loots a copy of an " +
                               "item they already own, the game sells it automatically. Trade Quest Loot sends a looted item " +
@@ -227,7 +227,7 @@ namespace FrosthavenMods
             new Rule
             {
                 Flag = RevealEvents,
-                Icon = "FH_UI_OutpostEvent_Icon_Generic",
+                Icon = "FH_ICO_FX_Range",
                 Name = "Reveal event outcomes (mod)",
                 Description = "On town, road and boat events, each option shows what it will do for your party (gold, " +
                               "damage, morale, choices you'll make, an outpost attack) before you pick it. Hover over an " +
@@ -237,7 +237,7 @@ namespace FrosthavenMods
             new Rule
             {
                 Flag = QuestRewards,
-                Icon = "FH_ICO_Diff_Story",
+                Icon = "UI_ICONS_NewBuilding",
                 Name = "Show personal quest rewards (mod)",
                 Description = "When a new character picks a personal quest (or a retirement draws an extra one), each " +
                               "quest card shows the building it unlocks when that character retires, what it unlocks " +
@@ -277,7 +277,7 @@ namespace FrosthavenMods
             new Rule
             {
                 Flag = StoryEvents,
-                Icon = "FH_UI_RoadEvent_Icon_Summer",
+                Icon = "FH_UI_Icon_TownProsperityLevel",
                 Name = "More story events (mod)",
                 Description = "When the week's town event is drawn, if none of its options could unlock anything new (a " +
                               "scenario, a section, another event, a building, an item, a quest...), it goes to the " +
@@ -290,7 +290,7 @@ namespace FrosthavenMods
             new Rule
             {
                 Flag = BugFixes,
-                Icon = "FH_UI_Icon_BattleStat_ItemsUsed",
+                Icon = "FH_UI_ICO_Buildings_Status_Repair",
                 AffectsScenarios = true,
                 Name = "Game bug fixes (mod)",
                 Description = "Fixes for bugs in the game's own code:\n" +
@@ -338,7 +338,7 @@ namespace FrosthavenMods
             new Rule
             {
                 Flag = MilestoneSaves,
-                Icon = "FH_UI_Icon_BattleStat_ChestsLooted",
+                Icon = "FH_UI_QuestBriefing_TreasureChest",
                 Name = "Milestone saves (mod)",
                 Description = "The host's game makes a named save at the start of each scenario and when the outpost opens " +
                               "after one (\"Mod backup - week 23 - scenario 14 start\", \"Mod backup - week 23 - after scenario 14\"). They are " +
@@ -350,7 +350,7 @@ namespace FrosthavenMods
             new Rule
             {
                 Flag = BattleStats,
-                Icon = "FH_UI_Icon_BattleStat_DamageDealt",
+                Icon = "FH_ICO_RangedAttack",
                 Name = "Battle stats (mod)",
                 Description = "After each scenario, the Statistics tab gets about 40 more rows (offense, defense, support, " +
                               "luck, cards and elements, exploration), with summons counted for their owner, and a " +
@@ -362,7 +362,7 @@ namespace FrosthavenMods
             new Rule
             {
                 Flag = RewardWindow,
-                Icon = "FH_UI_Icon_Badge_LootCollected",
+                Icon = "FH_UI_QuestBriefing_RandomItem",
                 Name = "Easier item reward window (mod)",
                 Description = "The window that hands out item rewards (events, quests, Trade Quest Loot, duplicate loot) opens with " +
                               "nothing assigned, so you choose who gets each item, and left-clicking another character " +
@@ -384,7 +384,7 @@ namespace FrosthavenMods
             new Rule
             {
                 Flag = ScenarioMap,
-                Icon = "FH_ICO_Diff_Normal",
+                Icon = "FH_ICO_FX_Move",
                 Name = "Scenario map file (mod)",
                 Description = "Each time the game autosaves, writes this campaign's scenario progress (completed, available " +
                               "and locked-out scenarios, read sections, the calendar, puzzles, personal quests) to a file " +

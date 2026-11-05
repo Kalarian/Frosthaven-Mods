@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using FHGUI;
 using HarmonyLib;
 using ScenarioRuleLibrary;
@@ -20,8 +21,10 @@ namespace FrosthavenMods
     ///    flag Frosthaven never sets. So under the official rule, scenario allies and neutral monsters still drew nulls
     ///    and x2s. Before each pool-less build this puts the flag in step with the scenario's own setting
     ///    (ScenarioSetup.ReducedRandomness, which the game copies from the campaign at scenario start and also uses for
-    ///    blesses and curses), or the campaign's setting while no scenario state exists yet. Every PC reads the same
-    ///    synced state, and the switch is locked during online scenarios.
+    ///    blesses and curses), or the campaign's setting while no scenario state exists yet. That alone isn't enough: at
+    ///    scenario load the Ally and Neutral decks are restored from the scenario's deck state, so they are also rebuilt
+    ///    from the reduced deck after ApplyMapData, where the game sets the enemy decks (AlliedDecks below). Every PC
+    ///    reads the same synced state, and the switch is locked during online scenarios.
     ///    (The bless, curse and character-deck hooks this file had are gone: the game reads ScenarioSetup for blesses and
     ///    curses, AttackModifiersYML.cs:357/369, and names every character's deck at scenario start, FHGlue.cs:214-224.)
     ///
@@ -65,6 +68,63 @@ namespace FrosthavenMods
                 }
             }
             catch (Exception e) { Report(e); }
+        }
+
+        // The flag above only covers rebuilds that start from an empty deck state. At scenario load the Ally and Neutral
+        // decks come from the scenario's EnemyClassManagerState (CMonsterAttackModifierDeck.ResetAttackModifiers returns
+        // right after LoadCardPool when that state already lists the cards, and LoadAttackModifierDeck then puts the
+        // state's standard pool and cards back): bench 2026-11-05 saw *0 and *2 in both decks while the enemy decks
+        // were reduced. So, right where the game sets the enemy decks' pool (UnityGameEditorRuntime.ApplyMapData,
+        // SetPoolAndLoadCards with the campaign's monster deck), the Ally and Neutral decks get the same treatment with
+        // the reduced monster deck, whenever the deck still holds a card the reduced deck lacks (at the scenario's
+        // first load, or a later load of a save made before this fix). ApplyMapData runs on every PC at scenario load,
+        // from the same synced state and scenario dice, as the game's own enemy-deck call does.
+
+        [HarmonyPatch(typeof(UnityGameEditorRuntime), nameof(UnityGameEditorRuntime.ApplyMapData))]
+        [HarmonyPrefix]
+        private static void BeforeMapData(out bool __state)
+        {
+            __state = false;
+            try { __state = ScenarioManager.CurrentScenarioState?.IsFirstLoad == true; } catch { }
+        }
+
+        [HarmonyPatch(typeof(UnityGameEditorRuntime), nameof(UnityGameEditorRuntime.ApplyMapData))]
+        [HarmonyPostfix]
+        private static void AlliedDecks(bool __state)
+        {
+            try
+            {
+                if (!ModRules.IsOn(ModRules.BugFixes) || !ScenarioWants()) return;
+                EnemyClassManagerState decks = ScenarioManager.CurrentScenarioState?.EnemyClassManager;
+                if (decks == null) return;
+                AttackModifierDeckYMLData reducedDeck = null, standardDeck = null;
+                foreach (AttackModifierDeckYMLData d in ScenarioRuleClient.SRLYML.AttackModifierDecks)
+                {
+                    if (!d.IsMonsterDeck) continue;
+                    if (d.IsReducedRandomnessDeck) reducedDeck = reducedDeck ?? d;
+                    else standardDeck = standardDeck ?? d;
+                }
+                if (reducedDeck == null) return;
+                List<AttackModifierYMLData> pool = reducedDeck.GetAllAttackModifiers;
+                var reducedNames = new HashSet<string>(pool.Select(c => c.Name));
+                var standardOnly = new HashSet<string>((standardDeck?.GetAllAttackModifiers ?? new List<AttackModifierYMLData>())
+                    .Select(c => c.Name).Where(n => !reducedNames.Contains(n)));
+                Rebuild("Ally", MonsterClassManager.AlliedMonsterAttackModifierDeck, decks.AlliedMonsterAttackModifierDeck, pool, standardOnly, __state);
+                Rebuild("Neutral", MonsterClassManager.NeutralMonsterAttackModifierDeck, decks.NeutralMonsterAttackModifierDeck, pool, standardOnly, __state);
+            }
+            catch (Exception e) { Report(e); }
+        }
+
+        private static void Rebuild(string which, CMonsterAttackModifierDeck deck, AttackModifierDeckState state, List<AttackModifierYMLData> pool,
+                                    HashSet<string> standardOnly, bool firstLoad)
+        {
+            if (deck == null) return;
+            bool stale = deck.AttackModifierCardsPool.Concat(deck.AttackModifierCards).Concat(deck.DiscardedAttackModifierCards)
+                .Any(c => c != null && standardOnly.Contains(c.Name));
+            if (!stale) return;   // already reduced (the flag above built it so, or an earlier load did)
+            deck.SetPoolAndLoadCards(state, pool, shuffle: true, forceResetAvailable: true);
+            Plugin.Log.LogInfo($"Game bug fixes: Reduced Randomness: the {which} monster deck uses the reduced deck ({deck.AttackModifierCards.Count} cards" +
+                               (firstLoad ? ", scenario start)" : ", rebuilt: the save had the standard deck)"));
         }
 
         [HarmonyPatch(typeof(ScenarioManager), nameof(ScenarioManager.Unload))]
