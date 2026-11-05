@@ -478,10 +478,30 @@ namespace FrosthavenMods
         [HarmonyPrefix]
         private static void TirelessRest(CPlayerActor playerActor, bool improvedShortRestUsed)
         {
+            if (improvedShortRestUsed) Tireless(playerActor ?? GameState.InternalCurrentActor as CPlayerActor, "improved short rest");
+        }
+
+        /// <summary>Scenarios with a free short rest (ScenarioState.FreeShortRestButMuddle, e.g. A Town in Flames; or
+        /// FreeShortRest): CardsHandUI.PerformImprovedShortRestCoroutine sees IsFreeShortRest and finishes the improved
+        /// short rest as a plain free short rest (FinalizeShortRest -> GameState.PlayerShortRested: no card lost, Muddle),
+        /// never reaching PlayerLongRested. The scenario rule only changes what the rest costs, so the card's long-rest
+        /// benefits still apply (decision 2026-11-05). Outside free-rest scenarios a short rest with ImprovedShortRest set
+        /// always goes the improved way, so this path only sees the free one. A replayed state update that the game
+        /// skips (already rested) is skipped here too.</summary>
+        [HarmonyPatch(typeof(GameState), nameof(GameState.PlayerShortRested))]
+        [HarmonyPrefix]
+        private static void TirelessFreeRest(CPlayerActor playerActor, bool fromStateUpdate)
+        {
+            if (playerActor?.CharacterClass == null || playerActor.CharacterClass.ImprovedShortRest != true) return;
+            if (playerActor.CharacterClass.HasShortRested && fromStateUpdate) return;
+            Tireless(playerActor, "free short rest");
+        }
+
+        private static void Tireless(CPlayerActor me, string how)
+        {
             try
             {
-                CPlayerActor me = playerActor ?? GameState.InternalCurrentActor as CPlayerActor;
-                if (!improvedShortRestUsed || !IsBerserker(me) || me.IsDead || me.CharacterClass?.ImprovedShortRest != true) return;
+                if (!IsBerserker(me) || me.IsDead || me.CharacterClass?.ImprovedShortRest != true) return;
                 // Frosthaven digital runs "the short rest at the end of this round" in the NEXT round's card selection
                 // (phase ShortRest, after SelectAbilityCardsOrLongRest; RoundNumber has already gone up and the card was
                 // discarded at the end of its turn). So the card counts if it was played this round or the one before,
@@ -510,7 +530,7 @@ namespace FrosthavenMods
                     else Plugin.Log.LogWarning($"Tireless Retribution: after-long-rest perk ability {a?.Name} ({a?.AbilityType}) is not a heal: not run");
                 }
                 int onRest = me.FindApplicableActiveBonuses(CAbility.EAbilityType.AddActiveBonus, CActiveBonus.EActiveBonusBehaviourType.DuringActionAbilityOnLongRest).Count();
-                Plugin.Log.LogInfo($"GHRule LongRestBenefits card {TirelessRetributionCard} {Name(me)} short rests with the benefits of a long rest: {(heal ? "Heal 2" : "Heal 2 skipped")} ({before} -> {me.Health}), spent items refreshed, {perks} after-long-rest perk heal(s)" + (onRest > 0 ? $", {onRest} on-long-rest bonus(es) not run" : ""));
+                Plugin.Log.LogInfo($"GHRule LongRestBenefits card {TirelessRetributionCard} {Name(me)} short rests ({how}) with the benefits of a long rest: {(heal ? "Heal 2" : "Heal 2 skipped")} ({before} -> {me.Health}), spent items refreshed, {perks} after-long-rest perk heal(s)" + (onRest > 0 ? $", {onRest} on-long-rest bonus(es) not run" : ""));
             }
             catch (Exception e) { if (GHClasses.Reported.Add("ra tireless")) Plugin.Log.LogError("GHBerserker2e (Tireless Retribution): " + e); }
         }
@@ -600,11 +620,25 @@ namespace FrosthavenMods
             ["FHMODS_RA_TAUNT"] = "Fearsome Taunt: {0} attacks {1}. Have the attack target {2} instead?",
         };
 
+        // A prefix that answers our terms itself: the game's GetTranslation logs "term not found" before any postfix
+        // could replace the text (Player.log, bench 2026-11-05: FHMODS_RA_TIRELESS_HEAL each time the box opened).
         [HarmonyPatch(typeof(GLOOM.LocalizationManager), nameof(GLOOM.LocalizationManager.GetTranslation))]
-        [HarmonyPostfix]
-        private static void Translate(string term, ref string __result)
+        [HarmonyPrefix]
+        private static bool Translate(string term, ref string __result)
         {
-            if (term != null && term.StartsWith("FHMODS_RA_", StringComparison.Ordinal) && Strings.TryGetValue(term, out string text)) __result = text;
+            if (term == null || !term.StartsWith("FHMODS_RA_", StringComparison.Ordinal) || !Strings.TryGetValue(term, out string text)) return true;
+            __result = text;
+            return false;
+        }
+
+        [HarmonyPatch(typeof(GLOOM.LocalizationManager), nameof(GLOOM.LocalizationManager.TryGetTranslation))]
+        [HarmonyPrefix]
+        private static bool TryTranslate(string term, ref string translation, ref bool __result)
+        {
+            if (term == null || !term.StartsWith("FHMODS_RA_", StringComparison.Ordinal) || !Strings.TryGetValue(term, out string text)) return true;
+            translation = text;
+            __result = true;
+            return false;
         }
     }
 }
