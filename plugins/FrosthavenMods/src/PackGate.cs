@@ -291,7 +291,7 @@ namespace FrosthavenMods
             try
             {
                 if (gameToken == null) return true;   // the game handles it (invalid session data)
-                rules = (ERulesFlag)gameToken.CampaignRules;
+                rules = ModRules.Migrate((ERulesFlag)gameToken.CampaignRules);   // a host on the old bit layout (its pack label differs anyway)
                 PackManifest host = PackManifest.Parse(gameToken.CustomData);
                 PackManifest me = PackManifest.Local;
                 Mismatch why = Check(rules, host, me);

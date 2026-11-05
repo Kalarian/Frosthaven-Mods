@@ -42,7 +42,7 @@ When a new version is out, the Mods tab says so: click **Update the app**, then 
 | Mod | What it does | Changes the game? |
 |---|---|---|
 | Tradeable resources and equipment | Give gold, materials and items to another character in the outpost | Yes |
-| Share duplicate loot | A second copy of an item you loot goes to a party member instead of being sold | Yes |
+| Trade duplicate loot | A second copy of an item you loot goes to a party member instead of being sold (what the game's Trade Quest Loot leaves out) | Yes |
 | Easier item reward window | Handing out item rewards takes fewer clicks | No |
 | Reveal event outcomes | See what each event choice will do before you pick it | Information only |
 | Show personal quest rewards | Quest cards show which building each quest unlocks when you retire | No |

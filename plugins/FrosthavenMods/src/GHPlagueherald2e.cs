@@ -302,16 +302,23 @@ namespace FrosthavenMods
 
         // ------------------------------------------------------------------ perk Purging Rest
 
+        // Armed by the long rest, for its own heal only. Since the game's Optional Healing rule (Steam build 26406455) the
+        // player may skip that heal, and then ApplyToActor never runs for it: the arm is good for the rest's round only,
+        // so it can't fire on a later Regenerate heal (also a "DefaultHeal" with a dummy card, at the start of a later turn).
         private static CPlayerActor _rester;
+        private static int _restRound;
 
         [HarmonyPatch(typeof(GameState), nameof(GameState.PlayerLongRested))]
         [HarmonyPrefix]
-        private static void LongRestStarts(CPlayerActor playerActor)
+        private static void LongRestStarts(CPlayerActor playerActor, bool improvedShortRestUsed)
         {
             try
             {
+                if (_rester != null) Rule("PurgingRest", 0, $"Purging Rest: {GHPlague.NameOf(_rester)}'s earlier rest heal never came (skipped): disarmed");
                 CPlayerActor p = playerActor ?? GameState.InternalCurrentActor as CPlayerActor;
-                _rester = p != null && GHPerks.HasPerk(p, PurgingRest) ? p : null;
+                // an improved short rest goes through here too but has no rest heal
+                _rester = !improvedShortRestUsed && p != null && GHPerks.HasPerk(p, PurgingRest) ? p : null;
+                _restRound = ScenarioManager.CurrentScenarioState?.RoundNumber ?? 0;
             }
             catch (Exception e) { Report("Purging Rest (rest)", e); }
         }
@@ -323,7 +330,15 @@ namespace FrosthavenMods
             __state = 0;
             try
             {
-                if (_rester == null || actor == null || !ReferenceEquals(actor, _rester) || !ReferenceEquals(__instance.TargetingActor, _rester)) return;
+                if (_rester == null) return;
+                if ((ScenarioManager.CurrentScenarioState?.RoundNumber ?? 0) != _restRound)
+                {
+                    // the rest's heal was skipped (Optional Healing): never fire on a later heal
+                    Rule("PurgingRest", 0, $"Purging Rest: {GHPlague.NameOf(_rester)}'s rest heal was skipped: disarmed");
+                    _rester = null;
+                    return;
+                }
+                if (actor == null || !ReferenceEquals(actor, _rester) || !ReferenceEquals(__instance.TargetingActor, _rester)) return;
                 // The engine's rest heal: GameState.PlayerLongRested builds CAbilityHeal.CreateDefaultHeal(2, ...) (Name
                 // "DefaultHeal") and starts it through PhaseManager.StartAbility; FindCardWithAbility then gives it a Dummy
                 // card (DummyCardID), never null. A player heal goes through ApplyToActor even at full HP.

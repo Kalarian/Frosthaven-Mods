@@ -11,7 +11,7 @@ namespace FrosthavenMods
 {
     /// <summary>
     /// Two conveniences for the game's item reward window (the "gain items" distribution, used for event / quest item
-    /// rewards and for Share duplicate loot):
+    /// rewards, Trade Quest Loot and Trade duplicate loot):
     /// - It opens with nothing assigned. The game pre-assigns each item to the first party member who can own it
     ///   (CampaignUtil.GenerateDefaultGainItemDistirubtion, run by the ResetItemDistribution command), which then had
     ///   to be right-clicked away. The window already requires every item to be assigned before Done, so nothing can

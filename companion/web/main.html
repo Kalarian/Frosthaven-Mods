@@ -301,9 +301,13 @@ function campaignCard(s) {
   if (!c) return "";
   const on = new Set(c.rules || []);
   const all = ["Battle stats", "Dwarf's balance changes", "Easier item reward window", "Game bug fixes", "Masteries carry over",
-    "Milestone saves", "Modifier deck odds", "More story events", "Reduced randomness", "Reveal event outcomes",
-    "Scenario map file", "Share duplicate loot", "Show personal quest rewards", "Stacking attack bonuses", "Tradeable resources and equipment",
+    "Milestone saves", "Modifier deck odds", "More story events", "Reveal event outcomes",
+    "Scenario map file", "Show personal quest rewards", "Stacking attack bonuses", "Trade duplicate loot", "Tradeable resources and equipment",
     "Gloomhaven classes: all open at once"];
+  // the game's own House Rules (its screen, above the mod rules), as the game names them
+  const gameAll = ["Reduced Randomness", "Unlearn All Ability Cards", "Trade Quest Loot", "Optional Healing",
+    "Temporary Enhancements", "Unlock Previous Characters"];
+  const gameOn = new Set(c.gameRules || []);
   const ruled = all.filter(r => on.has(r)).length;
   // content packs: new classes the game loads at startup; each has its own switch, which locks on once used
   const packs = (s.packs || []).map(p => {
@@ -315,6 +319,7 @@ function campaignCard(s) {
     <p class="note" style="margin-top:0">Last played ${esc(when(c.lastPlayed))}. The host changes these in the game: Options, Custom Rules.</p>
     <h4>House rules${c.rules ? ` <span class="note">${ruled} of ${all.length} on</span>` : ""}</h4>
     ${c.rules ? `<div class="chips">${all.map(r => `<span class="chip${on.has(r) ? " on" : ""}" title="${on.has(r) ? "On" : "Off"} in this campaign">${esc(r)}</span>`).join("")}</div>` : `<p class="note">Not known until the campaign has been saved with the mods.</p>`}
+    ${c.gameRules ? `<h4>The game's own House Rules</h4><div class="chips">${gameAll.map(r => `<span class="chip${gameOn.has(r) ? " on" : ""}" title="${gameOn.has(r) ? "On" : "Off"} in this campaign">${esc(r)}</span>`).join("")}</div>` : ""}
     <h4>Content packs</h4>
     ${packs || `<p class="note">None installed.</p>`}
     ${packs ? `<p class="note">A pack adds new classes. Once someone in a campaign has played one, that campaign needs the pack for good. The way out, if it's ever needed: Copy without content packs, in the game's Save window.</p>` : ""}

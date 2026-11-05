@@ -76,7 +76,7 @@ section (K). Have voice chat open, since some steps are done at the same moment.
 | B2 | Client | Close and reopen Custom Rules. | It shows **Inactive** for the client too. |
 | B3 | Both | Go to another outpost screen and back (e.g. open and close a building). | For **both**: the **GIVE** button under the name in the top bar is gone, and so is the **Ctrl + click Give** line under the party list. Ctrl+click on a portrait just selects it. |
 | B4 | Host | Turn it back on. Both: change screens again. | The GIVE button and the hint line are back for both. Opening Give shows the **Resources / Items** buttons at the top. Cancel. |
-| B5 | Host | Turn **Share duplicate loot** off, then the client reopens Custom Rules; then the host turns it back on and the client reopens again. | The client sees Inactive, then Active. |
+| B5 | Host | Turn **Trade duplicate loot** off, then the client reopens Custom Rules; then the host turns it back on and the client reopens again. | The client sees Inactive, then Active. |
 | B6 | Client | Try clicking a Custom Rules switch. | Nothing happens (greyed out). |
 | B7 | Both | **CHECKPOINT** (#2) | |
 
@@ -149,10 +149,10 @@ To check an item on a character: select them and open their equipment / item scr
 | I1 | Host | Save. Both quit to the main menu. Host reloads the campaign online, client rejoins. | The join works. Gold, materials and items are as before. Custom Rules still shows all thirteen rules on, for both players. |
 | I2 | Both | **CHECKPOINT** (#9) | Identical to #8. |
 | I3 | Both | Start any scenario together, bringing **given** items, and play 3–4 rounds normally. Use a given item if you can. **Each player short rests at least once** (with Restful Slippers if anyone owns them). | **No desync message.** The given items work. (The Give button is hidden during scenarios.) |
-| I3b | Host | During the scenario, open Options > **Custom Rules**. | **Share duplicate loot**, **Masteries carry over**, **Dwarf's balance changes** and **Game bug fixes** are greyed out with "Locked during online scenarios" in their description. **Tradeable resources** and **Reveal event outcomes** can still be switched. Close without changing anything. |
+| I3b | Host | During the scenario, open Options > **Custom Rules**. | **Trade duplicate loot**, **Masteries carry over**, **Dwarf's balance changes** and **Game bug fixes** are greyed out with "Locked during online scenarios" in their description. **Tradeable resources** and **Reveal event outcomes** can still be switched. Close without changing anything. |
 | I4 | Both | Finish the scenario (win if you can; a loss also works). On the post-scenario screen, open the **Statistics** tab (crossed swords). | Under the game's 8 rows: section titles (OFFENSE, DEFENSE, ...) with no bars, and rows with icons, no white boxes. **Both PCs show the same number in every row.** Take a screenshot on each PC (scroll down for the rest). |
 | I5 | Both | Click **Campaign** (top right of the Statistics page), then **This scenario**. | The buttons don't overlap the title. Campaign shows a **Scenarios played** row and totals; each player's count is the number of scenarios they've finished with the mod (they can differ if one played more solo). This scenario switches back. |
-| I6 | Host | Continue back to the outpost. | If someone looted a copy of an item they already own, the item reward window opens with nothing assigned. The host (party leader) left-clicks one character, then another: the item moves in one click, on both screens. Done assigns it (Share duplicate loot). |
+| I6 | Host | Continue back to the outpost. | If someone looted a copy of an item they already own, the item reward window opens with nothing assigned. The host (party leader) left-clicks one character, then another: the item moves in one click, on both screens. Done assigns it (Trade duplicate loot). |
 | I7 | Both | **CHECKPOINT** (#10) | |
 | I8 | Host | Later, solo (not now: loading is blocked online): open the Load list. | It has **Mod backup - week N - scenario X start** (from I3) and **Mod backup - week N - outpost** (from I6). The client's Load list has none (backups are host only). |
 
@@ -203,10 +203,10 @@ but sending them straight away avoids confusion.
 
 A duplicate drop is rare, so the dev tools can fake one (solo only, test campaign only: the copy is conjured).
 
-1. In the outpost, with **Share duplicate loot** on, select a character who owns at least one item, and press
+1. In the outpost, with **Trade duplicate loot** on, select a character who owns at least one item, and press
    **Ctrl+F12**. The item reward window opens with a copy of their first item. Assign it to another character and
    confirm. That character now owns it.
-2. Turn **Share duplicate loot** off and press **Ctrl+F12** again. No window: the character gets the item's sell value
+2. Turn **Trade duplicate loot** off and press **Ctrl+F12** again. No window: the character gets the item's sell value
    in gold instead (the game's normal behaviour).
 3. If every other party member already owns that item, the copy is sold even with the rule on.
 
