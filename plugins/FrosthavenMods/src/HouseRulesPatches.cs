@@ -81,13 +81,23 @@ namespace FrosthavenMods
             }
         }
 
-        /// <summary>Our row's icon, from the game's own generic icon list (null, the prefab's own, if it isn't there).</summary>
+        /// <summary>Our row's icon: the sprite of that exact name in UIInfoTools.genericIcons, the array the game's own rows
+        /// take theirs from (tools/rule_icons.py checks every name against the game's bundle). Not GetGenericIcon: its
+        /// match is a loose substring one and a miss returns the pink "WIP" missing-sprite diamond. Null if absent.</summary>
         private static Sprite IconOf(ModRules.Rule r)
         {
             if (string.IsNullOrEmpty(r.Icon)) return null;
-            try { return UIInfoTools.Instance?.GetGenericIcon(r.Icon); }
+            try
+            {
+                Sprite[] icons = UIInfoTools.Instance?.genericIcons;
+                Sprite found = icons?.FirstOrDefault(s => s != null && string.Equals(s.name, r.Icon, StringComparison.OrdinalIgnoreCase));
+                if (found == null && MissingIcons.Add(r.Icon)) Plugin.Log.LogWarning($"House rules: no icon '{r.Icon}' in the game's icon list (row '{r.Name}')");
+                return found;
+            }
             catch { return null; }
         }
+
+        private static readonly HashSet<string> MissingIcons = new HashSet<string>();
 
         /// <summary>Remember which rule each of the game's own rows is for.</summary>
         [HarmonyPatch(typeof(GameSettingsService), "GetRuleDTO")]
