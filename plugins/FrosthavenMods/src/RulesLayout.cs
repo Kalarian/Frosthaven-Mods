@@ -47,6 +47,29 @@ namespace FrosthavenMods
             }
         }
 
+        /// <summary>The campaign state arrives after ApplyHeader on a normal load: PartyAdventureData.Load reads the save's
+        /// game state and then calls CreateDefaultMapStateIfNeeded (line 970), before the map, the House Rules screen or
+        /// character creation can look at the rules (bench 2026-11-05 round 3: at ApplyHeader the state was still null, so
+        /// the pack switch only appeared after the first save re-ran ApplyHeader). The same call follows the state in the
+        /// FH-save constructor (line 330, before that constructor sets Rules; its ApplyHeader follows) and a new
+        /// campaign's default state (no characters: nothing to do).</summary>
+        [HarmonyPatch(typeof(PartyAdventureData), "CreateDefaultMapStateIfNeeded")]
+        [HarmonyPostfix]
+        private static void StateLoaded(PartyAdventureData __instance)
+        {
+            try
+            {
+                if (__instance?.FrosthavenSaveData?.GameState == null) return;
+                ERulesFlag before = __instance.Rules, after = ModRules.Migrate(before);
+                if (after != before) SetRules.Invoke(__instance, new object[] { after });
+                PackSwitchesFromCharacters(__instance, __instance.PartyName);
+            }
+            catch (Exception e)
+            {
+                Plugin.Log.LogError("House rules: could not check the pack switches against the campaign's characters: " + e);
+            }
+        }
+
         /// <summary>A pack's switch is on whenever the campaign has a character of one of its classes (playing, benched or
         /// retired). The old layout had no 2nd edition bit to carry over for a campaign that got its 2e classes another
         /// way (bench 2026-11-05: "GH Mods" plays four 2e classes with the 2e row INACTIVE), and a switch can't be turned

@@ -360,6 +360,19 @@ namespace FrosthavenMods
                 }
                 if (DefyUsed.TryGetValue(b, out _)) return;
                 DefyUsed.Add(b, new object());
+                // "instead set your current hit point value to 1": the engine body subtracts (PreDamageHealth - 1) from the
+                // CURRENT health. The attack's damage is already applied by then (GameState.ActorBeenDamaged calls Damaged
+                // before the prevent step), and only the "avoid damage" path heals it back first; on the toggled-prevent
+                // path the body takes the hit points down a second time (bench 2026-11-05 round 3: 3 HP, a 5-damage hit,
+                // then -2 more = -4, exhausted). Put the hit points at the printed value, the way the game's avoid path
+                // restores them (Healed, not an actual heal: no heal bonuses, no tokens).
+                int setTo = b.Ability?.MiscAbilityData?.PreventDamageSetTargetHealthTo ?? 1;
+                if (!damagedActor.IsDead && damagedActor.Health < setTo)
+                {
+                    int was = damagedActor.Health;
+                    damagedActor.Healed(setTo - was, ignoreTokens: true, report: false, actualHeal: false, triggerGenericHealFinished: false);
+                    Plugin.Log.LogInfo($"GHRule DefyDeath card 0 perk Defy Death: hit points {was} -> {damagedActor.Health} (set to {setTo}, as printed)");
+                }
                 CAbility template = b.Ability?.ActiveBonusData?.AbilityData;
                 if (damageSource == null || damageSource.IsDead || template == null || damagedActor.IsDead)
                 {
@@ -517,7 +530,7 @@ namespace FrosthavenMods
                 // the game's Optional Healing house rule lets the player skip a long rest's Heal 2 (GameState.cs:5296-5304
                 // builds it with AutotriggerAbility off): this one too, through the engine's own synced yes/no box
                 bool optional = ScenarioManager.CurrentScenarioState?.ScenarioSetup?.OptionalLongRestRegenHeal == true;
-                bool heal = !optional || GHPlague.Ask(me, true, "FHMODS_RA_TIRELESS_HEAL", "FHMODS_RA_TIRELESS_HEAL_YES", "FHMODS_RA_NO", me.Health, me.MaxHealth);
+                bool heal = !optional || GHPlague.Ask(me, true, "FHMODS_RA_TIRELESS_HEAL", "FHMODS_RA_TIRELESS_HEAL_YES", "FHMODS_RA_SKIP", me.Health, me.MaxHealth);
                 if (heal) HealCardless(me, 2);
                 else Plugin.Log.LogInfo($"GHRule LongRestBenefits card {TirelessRetributionCard} {Name(me)} skips the Heal 2 (Optional Healing)");
                 me.Inventory.RefreshItems(CItem.EItemSlotState.Spent);
@@ -615,6 +628,7 @@ namespace FrosthavenMods
             ["FHMODS_RA_NO"] = "No",
             ["FHMODS_RA_TIRELESS_HEAL"] = "Tireless Retribution: the benefits of a long rest. Heal 2? (Optional Healing: you may skip it; you have {0} of {1} hit points.)",
             ["FHMODS_RA_TIRELESS_HEAL_YES"] = "Heal 2",
+            ["FHMODS_RA_SKIP"] = "Skip",
             ["FHMODS_RA_HATRED"] = "Burning Hatred: repeat the action? Suffer {0} damage (cannot be negated; you have {1}), then Move 1, Attack 2.",
             ["FHMODS_RA_RECKLESS"] = "Reckless Blows: {0} may suffer 2 damage (has {1}) to add +2 Attack to this attack.",
             ["FHMODS_RA_TAUNT"] = "Fearsome Taunt: {0} attacks {1}. Have the attack target {2} instead?",
