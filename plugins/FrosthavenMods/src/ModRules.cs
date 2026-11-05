@@ -350,7 +350,7 @@ namespace FrosthavenMods
             new Rule
             {
                 Flag = BattleStats,
-                Icon = "FH_ICO_RangedAttack",
+                Icon = "FH_ICO_Retaliate",
                 Name = "Battle stats (mod)",
                 Description = "After each scenario, the Statistics tab gets about 40 more rows (offense, defense, support, " +
                               "luck, cards and elements, exploration), with summons counted for their owner, and a " +
