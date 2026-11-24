@@ -112,7 +112,7 @@ namespace FrosthavenMods
         // AboutToEndACancelledAbility): it waits for the engine to end it, which never happens for a step the player
         // emptied mid-turn. For that step only, the button counts as usable (a click with no queued action is the game's
         // own ScenarioRuleClient.StepComplete for a Confirm state)
-        [HarmonyPatch(typeof(ReadyButton), "CheckButtonInteractability", new[] { typeof(string) }, new[] { ArgumentType.Out })]
+        [HarmonyPatch(typeof(ReadyButton), "CheckButtonInteractability", new[] { typeof(string), typeof(bool) }, new[] { ArgumentType.Out, ArgumentType.Normal })]
         [HarmonyPostfix]
         private static void Usable(ReadyButton __instance, ref bool __result)
         {
