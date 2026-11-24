@@ -573,9 +573,9 @@ namespace FrosthavenMods
         // GameState.ActorBeenDamaged with the step as damageAbility, so the line never came)
         [HarmonyPatch(typeof(GameState), nameof(GameState.ActorBeenDamaged),
             new[] { typeof(CActor), typeof(int), typeof(bool), typeof(GameState.DamageData), typeof(bool), typeof(CActor), typeof(CAbility), typeof(CAbility.EAbilityType),
-                    typeof(int), typeof(bool), typeof(bool), typeof(bool), typeof(bool), typeof(int), typeof(bool), typeof(int), typeof(bool) },
+                    typeof(int), typeof(bool), typeof(bool), typeof(bool), typeof(bool), typeof(int), typeof(bool), typeof(int), typeof(bool), typeof(bool) },
             new[] { ArgumentType.Normal, ArgumentType.Normal, ArgumentType.Out, ArgumentType.Out, ArgumentType.Normal, ArgumentType.Normal, ArgumentType.Normal, ArgumentType.Normal,
-                    ArgumentType.Normal, ArgumentType.Normal, ArgumentType.Normal, ArgumentType.Normal, ArgumentType.Normal, ArgumentType.Normal, ArgumentType.Normal, ArgumentType.Normal, ArgumentType.Normal })]
+                    ArgumentType.Normal, ArgumentType.Normal, ArgumentType.Normal, ArgumentType.Normal, ArgumentType.Normal, ArgumentType.Normal, ArgumentType.Normal, ArgumentType.Normal, ArgumentType.Normal, ArgumentType.Normal })]
         [HarmonyPostfix]
         private static void NightfallTearDamage(CActor actor, int strength, CAbility damageAbility)
         {
