@@ -303,7 +303,7 @@ namespace FrosthavenMods
                               "longer puts the players' dice out of step.\n" +
                               "- The game's own House Rules: only the host can change them (the game let a co-op player " +
                               "switch Reduced Randomness, Unlearn All Ability Cards and Trade Quest Loot in the outpost), " +
-                              "Optional Healing can't change during an online scenario (it would take effect at different " +
+                              "Optional Healing and the monster movement ties rule can't change during an online scenario (they would take effect at different " +
                               "moments on different PCs), and \"Restore defaults\" leaves the rules that can't change now as " +
                               "they are. Under Reduced Randomness, scenario allies and neutral monsters draw from the reduced " +
                               "deck too (the game gives it only to the enemies).\n" +

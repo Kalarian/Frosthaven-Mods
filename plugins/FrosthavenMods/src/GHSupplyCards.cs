@@ -286,6 +286,20 @@ namespace FrosthavenMods
             catch (Exception e) { if (Reported.Add("supply pile")) Plugin.Log.LogError("GHSupplyCards (pile): " + e); }
         }
 
+        /// <summary>Since build 27398579 the card asks first (AbilityCardUI.CanSelectForOutOfPhase, from ToggleSelect): is it in
+        /// the list of its own pile? A given supply card has none (see SupplyCardPile), so the click was refused without a
+        /// word and OnCardSelected never came. The answer is yes when it is in the hand. Only the answer changes here: this
+        /// is asked on hover too, on one PC only, so the pile itself is still set at the selection.</summary>
+        [HarmonyPatch(typeof(AbilityCardUI), "CanSelectForOutOfPhase")]
+        [HarmonyPostfix]
+        private static void SupplyCardSelectable(AbilityCardUI __instance, ref bool __result)
+        {
+            if (__result) return;
+            CAbilityCard card = __instance?.AbilityCard;
+            if (card == null || !card.SupplyCard || card.CurrentCardPile != CBaseCard.ECardPile.None || !Ids.Contains(card.ID)) return;
+            if (__instance.PlayerActor?.CharacterClass?.HandAbilityCards?.Contains(card) == true) __result = true;
+        }
+
         private static readonly HashSet<string> Reported = new HashSet<string>();
     }
 }

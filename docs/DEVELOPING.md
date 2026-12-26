@@ -136,7 +136,8 @@ Mod layout, `mods/<Name>/`:
     a rule change travels outside the scenario lockstep and could land at different moments on different PCs.
   - **Easier item reward window** (bit 16; `RewardWindowPatches`, all item rewards): opens with nothing assigned instead of
     the game's pre-assignment, and left-clicking another character moves an assigned item there in one click
-    (unassign + assign through the window's own synced `UpdateItemsDistribution`).
+    (unassign + assign through the window's own synced `UpdateItemInstanceDistribution`, one entry per item copy since
+    Steam build 27398579).
 
 The installer copies `game/*` from the pack into the game folder and records every file it placed in `state.json`.
 A BepInEx someone else installed is kept (only our plugin is added). Uninstall removes only what we placed, plus

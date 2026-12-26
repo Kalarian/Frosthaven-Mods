@@ -67,18 +67,16 @@ namespace FrosthavenMods
             if (state.ItemToGainIDs.Contains(item.ID)) return "already waiting in the reward window";
             if (!state.PartyCharacters.Any(c => c != looter && campaign.CharacterController.CanHaveItem(c, item)))
                 return "nobody else in the party can own it";
-            // The reward window gives each character at most one item and must hand out all of them, so make sure the
-            // game's own default split still works with this item added (other rewards may be waiting too, and the
-            // items Trade Quest Loot sends there at the end of this same scenario, which the game adds only after its
-            // loot loop, ScenarioController.cs:1216-1222).
+            // The reward window must hand out every copy, at most one copy of an item per character (a character can take
+            // several different items since Steam build 27398579), so make sure each waiting item has enough takers with
+            // this one added (other rewards may be waiting too, and the items Trade Quest Loot sends there at the end of
+            // this same scenario, which the game adds only after its loot loop in ScenarioController.CompleteActiveScenario).
             List<ItemDef> official = TradeQuestLootItems(campaign, state);
-            var items = state.ItemsToGain.Concat(official).Concat(new[] { item }).ToList();
-            List<CharacterItemDistribution> split;
-            RewardWindowPatches.Probing = true; // the real split, not the window's "start unassigned" one
-            try { split = state.GenerateDefaultGainItemDistirubtion(items, campaign); }
-            finally { RewardWindowPatches.Probing = false; }
-            if (split == null || split.Count(d => d.Item != null) < items.Count)
-                return "the reward window could not hand it out" + (official.Count > 0 ? $" (with the {official.Count} item(s) Trade Quest Loot sends there)" : "");
+            foreach (IGrouping<ItemID, ItemDef> copies in state.ItemsToGain.Concat(official).Concat(new[] { item }).GroupBy(i => i.ID))
+            {
+                if (state.PartyCharacters.Count(c => campaign.CharacterController.CanHaveItem(c, copies.First())) < copies.Count())
+                    return "the reward window could not hand it out" + (official.Count > 0 ? $" (with the {official.Count} item(s) Trade Quest Loot sends there)" : "");
+            }
             return null;
         }
 

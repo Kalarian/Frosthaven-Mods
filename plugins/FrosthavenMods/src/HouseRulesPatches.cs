@@ -137,14 +137,20 @@ namespace FrosthavenMods
         /// <summary>Whether the game's own rule <paramref name="flag"/> may change now, with "Game bug fixes" on: the game's
         /// "campaign specific" rules only in the new-campaign window (never through the in-game screen); its general rules
         /// only by the host or a solo player (the game's own host check, which it drops for them), not in a scenario
-        /// (the game's own rule), and Optional Healing, which the game allows in scenarios, not in an online one.</summary>
+        /// (the game's own rule), and the two the game allows in scenarios (Optional Healing, monster movement ties), not in
+        /// an online one.</summary>
         private static bool OfficialChangeAllowed(ERulesFlag flag)
         {
             if (flag == ERulesFlag.TemporaryEnhancements || flag == ERulesFlag.UnlockPreviouslyUnlockedCharacters) return false;
             if (!CanChangeOurRulesNow()) return false;
-            if (flag == ERulesFlag.OptionalLongRestRegenHeal) return !OnlineScenario();
+            if (ChangesInScenarios(flag)) return !OnlineScenario();
             return !InScenario();
         }
+
+        /// <summary>The game's own rules it lets a player change in the middle of a scenario (GameSettingsService.
+        /// IsValidToChangeInScenarios): online they travel as a side action, outside the scenario lockstep.</summary>
+        private static bool ChangesInScenarios(ERulesFlag flag) =>
+            flag == ERulesFlag.OptionalLongRestRegenHeal || flag == ERulesFlag.PlayersResolveMonsterMoveTies;
 
         /// <summary>Our switches read the current rules at click time (the game's own callback in this screen captures the
         /// rules from when the window was built; the game fixed that for its own rows in 26406455, NEW
@@ -193,7 +199,7 @@ namespace FrosthavenMods
             if (dto.Interactable && !allowed)
             {
                 dto.Interactable = false;
-                if (flag == ERulesFlag.OptionalLongRestRegenHeal && OnlineScenario())
+                if (ChangesInScenarios(flag) && OnlineScenario())
                 {
                     dto.DescriptionLocalized += ModRules.LockedNote;
                     dto.TooltipLocalized += ModRules.LockedNote;

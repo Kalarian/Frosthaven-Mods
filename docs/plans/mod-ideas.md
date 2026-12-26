@@ -12,7 +12,7 @@ Sources: an r/Gloomhaven thread asking for mod ideas (2026-10-27, export read 20
 |---|---|
 | Level up without returning to the outpost (linked scenarios) | Planned: `level-up-between-forced-scenarios.md` |
 | Choose the long rest order (Banner Spear moves an ally, who then loots) | Planned: `long-rest-turn-order.md` |
-| The party decides monster ties, wild elements monsters infuse or consume | Planned: `player-decisions.md` |
+| The party decides monster ties, wild elements monsters infuse or consume | **Movement ties: done by the game** (26787648): its own house rule (players resolve monster movement ties). The rest is planned: `player-decisions.md` |
 | Co-op desync fixes | Built: Game bug fixes |
 | Pass resources between characters | Built: Tradeable resources and equipment |
 | No x2/null in modifier decks | **Done by the game** (Steam build 26406455, 2026-11-04): its own Reduced Randomness house rule; our switch was removed. The mods still fix its allied/neutral monster decks (Game bug fixes) |

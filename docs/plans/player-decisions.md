@@ -37,6 +37,10 @@ summon too, with the summoner's player as the natural decider.
   option synced to all players) the attacker picks between the two cards when they differ. More than the rulebook gives.
 - Long rest: the card to lose is chosen by the player.
 
+**Update 2026-12-25:** the game now has its own house rule for monster movement ties (`PlayersResolveMonsterMoveTies`,
+since Steam build 26787648; `CAbilityMove.TryStartAIPathChoice`, `CMoveTieAnalysis`). Check in game what it covers (row 1
+below) before building anything here.
+
 ### Decided by the game (the list)
 
 | # | Decision | Digital behaviour | Where | Hits |
