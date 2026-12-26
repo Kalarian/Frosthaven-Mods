@@ -27,6 +27,7 @@ plugins/**/obj/
 installer/bin/
 installer/obj/
 tools/__pycache__/
+tools/gh2e/__pycache__/
 tools/data/cache/
 mods/**/bin/
 mods/**/obj/
